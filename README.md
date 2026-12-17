@@ -41,6 +41,7 @@
 | ファイル | 説明 |
 | --- | --- |
 | `index.html` | 戦略ボード本体（1ファイルで完結。Tailwind CSS と Google Fonts を CDN から読み込み） |
+| [`docs/strategy_sheet.md`](docs/strategy_sheet.md) | ボードの元になった戦略ドキュメント「テキサスホールデム 全ラウンド戦略まとめシート」（Google ドキュメントから変換） |
 
 ## 更新方法
 
