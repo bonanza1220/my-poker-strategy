@@ -1,0 +1,2660 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>テキサスホールデム 全ラウンド戦略ビジュアルボード</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .felt-bg {
+      background: radial-gradient(circle at top, #132a24 0%, #0b1120 65%);
+    }
+    .card-surface {
+      background-color: #131c31;
+      border: 1px solid #1e293b;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+    .emerald-glow {
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.22);
+    }
+    /* 13x13 マトリクス用セル */
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(13, minmax(0, 1fr));
+      gap: 2px;
+    }
+    .matrix-cell {
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.52rem, 1.7vw, 0.76rem);
+      font-weight: 700;
+      border-radius: 4px;
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+    /* アニメーション */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* トランプカード＆ポーカーテーブル装飾 */
+    .poker-table-felt {
+      background: radial-gradient(ellipse at center, #166547 0%, #0d422e 68%, #07261a 100%);
+      box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.78), 0 18px 36px -10px rgba(0, 0, 0, 0.85);
+    }
+    .poker-table-rail {
+      background: linear-gradient(145deg, #3a2618 0%, #1d120b 50%, #2e1d12 100%);
+      border: 2px solid rgba(245, 158, 11, 0.35);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85), inset 0 2px 5px rgba(255, 255, 255, 0.14);
+    }
+    .playing-card {
+      background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+    }
+    .playing-card-back {
+      background: repeating-linear-gradient(
+        45deg,
+        #1e3a8a,
+        #1e3a8a 5px,
+        #172554 5px,
+        #172554 10px
+      );
+      border: 2px solid #93c5fd;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+    .card-flip-in {
+      animation: cardFlipIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes cardFlipIn {
+      0% { opacity: 0; transform: scale(0.75) translateY(-8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+  </style>
+</head>
+<body class="felt-bg min-h-screen pb-16">
+
+  <!-- トップヘッダー＆固定ナビゲーション -->
+  <header class="sticky top-0 z-50 bg-slate-950/95 backdrop-blur-md border-b border-slate-800 shadow-lg">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 pt-3 pb-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-md border border-emerald-400/30">
+            <span class="text-white font-black text-lg">♠</span>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-1.5">
+              TEXAS HOLD'EM <span class="text-amber-400">STRATEGY BOARD</span>
+            </h1>
+            <p class="text-[11px] text-slate-400 hidden sm:block">プリフロップ〜リバー 単純ルール＆実践テーブル演習</p>
+          </div>
+        </div>
+
+        <!-- ヘッダー右：実践ドリル直行クイックボタン -->
+        <div class="flex items-center gap-2">
+          <span class="hidden md:inline-block px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-semibold">TAGスタイル基準</span>
+          <button onclick="switchTab('drill')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 font-black text-xs shadow-md transition flex items-center gap-1.5">
+            <span>🎯 実践ドリルを開く</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5タブ切り替えナビゲーション（flex-wrapで全タブ100%表示） -->
+      <nav class="flex flex-wrap gap-1.5" role="tablist">
+        <button onclick="switchTab('preflop')" id="tab-preflop" class="tab-btn flex-1 min-w-[105px] py-2 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 bg-emerald-600 text-white shadow-md">
+          <span>① プリフロップ</span>
+        </button>
+        <button onclick="switchTab('flop')" id="tab-flop" class="tab-btn flex-1 min-w-[95px] py-2 px-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 bg-slate-800/90 text-slate-300 hover:bg-slate-800">
+          <span>② フロップ</span>
+        </button>
+        <button onclick="switchTab('turnriver')" id="tab-turnriver" class="tab-btn flex-1 min-w-[115px] py-2 px-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 bg-slate-800/90 text-slate-300 hover:bg-slate-800">
+          <span>③ ターン＆リバー</span>
+        </button>
+        <button onclick="switchTab('navigator')" id="tab-navigator" class="tab-btn flex-1 min-w-[110px] py-2 px-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30">
+          <span>⚡ クイック判断</span>
+        </button>
+        <button onclick="switchTab('drill')" id="tab-drill" class="tab-btn flex-1 min-w-[125px] py-2 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5 bg-gradient-to-r from-rose-600/30 to-amber-500/30 text-amber-200 border border-amber-400/60 hover:from-rose-600/40 hover:to-amber-500/40 shadow-sm">
+          <span>🎯 実践ドリル</span>
+          <span class="px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 text-[10px] font-black">8問</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ領域 -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-5 space-y-6">
+
+    <!-- =========================================================
+         ① プリフロップタブ
+    ========================================================= -->
+    <section id="panel-preflop" class="tab-panel fade-in space-y-6">
+      
+      <!-- 1. プリフロップの3大鉄則 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="card-surface rounded-2xl p-4 border-l-4 border-l-emerald-500">
+          <div class="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider mb-1">
+            <span>鉄則 01</span> • <span>主導権の確保</span>
+          </div>
+          <h3 class="text-base font-bold text-white mb-1">参加するなら必ず「レイズ」</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">ただのコール（オープンリンプ）は禁止。主導権を握り、参加人数を絞ることで勝率を高めます。</p>
+        </div>
+        <div class="card-surface rounded-2xl p-4 border-l-4 border-l-amber-500">
+          <div class="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider mb-1">
+            <span>鉄則 02</span> • <span>座席の優位性</span>
+          </div>
+          <h3 class="text-base font-bold text-white mb-1">後ろの席ほど範囲を広げる</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">前の席（UTG）は超厳選（約12%）、後ろの席（CO/BTN）は積極的に広く（約35%）参加します。</p>
+        </div>
+        <div class="card-surface rounded-2xl p-4 border-l-4 border-l-rose-500">
+          <div class="flex items-center gap-2 text-rose-400 font-bold text-xs uppercase tracking-wider mb-1">
+            <span>鉄則 03</span> • <span>損失ゼロの撤退</span>
+          </div>
+          <h3 class="text-base font-bold text-white mb-1">迷ったら即フォールド</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">プリフロップのフォールドは損失ゼロ。境界線で数秒迷う手は長期的にマイナスです。</p>
+        </div>
+      </div>
+
+      <!-- 2. インタラクティブ・ポジション別レンジ＆13x13マトリクス -->
+      <div class="card-surface rounded-2xl p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+              <span class="w-2.5 h-6 bg-emerald-500 rounded-full inline-block"></span>
+              ポジション別 参加ハンド基準＆マトリクス
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">座席ボタンを押すと、参加すべきハンド（マス）と基準が自動でハイライトされます。</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-[11px] bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800">
+            <span><strong class="text-amber-400">s</strong> = スーテッド(同柄)</span>
+            <span class="text-slate-600">|</span>
+            <span><strong class="text-sky-400">o</strong> = オフスーツ(異柄)</span>
+            <span class="text-slate-600">|</span>
+            <span><strong class="text-emerald-400">BB</strong> = 最小賭け額</span>
+          </div>
+        </div>
+
+        <!-- 座席切り替えセレクター -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-6">
+          <button onclick="selectPosition('early')" id="pos-btn-early" class="pos-btn p-3 rounded-xl border text-left transition-all bg-emerald-950/60 border-emerald-500 ring-2 ring-emerald-500/30">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">① 前の席</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">10〜15%</span>
+            </div>
+            <div class="text-sm font-extrabold text-white mt-1">UTG など（最初）</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">超厳選された強い手のみ</div>
+          </button>
+
+          <button onclick="selectPosition('middle')" id="pos-btn-middle" class="pos-btn p-3 rounded-xl border text-left transition-all bg-slate-900/70 border-slate-700 hover:border-slate-500">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-400">② 真ん中の席</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-800 text-slate-300">18〜22%</span>
+            </div>
+            <div class="text-sm font-extrabold text-white mt-1">MP / HJ（中盤）</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Aスーテッド全解禁</div>
+          </button>
+
+          <button onclick="selectPosition('late')" id="pos-btn-late" class="pos-btn p-3 rounded-xl border text-left transition-all bg-slate-900/70 border-slate-700 hover:border-slate-500">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sky-400">③ 後ろの席</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-800 text-slate-300">30〜45%</span>
+            </div>
+            <div class="text-sm font-extrabold text-white mt-1">CO / BTN / SB</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">全ペア・絵札2枚・連番</div>
+          </button>
+
+          <button onclick="selectPosition('bb')" id="pos-btn-bb" class="pos-btn p-3 rounded-xl border text-left transition-all bg-slate-900/70 border-slate-700 hover:border-slate-500">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-purple-400">④ BB守り（対2.5BB）</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-800 text-slate-300">割引防衛</span>
+            </div>
+            <div class="text-sm font-extrabold text-white mt-1">BB ディフェンス</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">3ベット＋広域コール</div>
+          </button>
+        </div>
+
+        <!-- マトリクスと詳細基準の2カラム -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 bg-slate-950/90 p-3 sm:p-4 rounded-2xl border border-slate-800">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1">
+              <span class="text-xs font-bold text-slate-300">13×13 ハンドレンジ表（右上=s / 左下=o / 対角=ペア）</span>
+              <div class="flex items-center gap-2 text-[11px]">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-600 inline-block"></span>3ベット級</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block"></span>参加</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-800 inline-block"></span>フォールド</span>
+              </div>
+            </div>
+            <div id="hand-matrix" class="matrix-grid"></div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-4">
+            <div id="pos-detail-card" class="bg-slate-900/90 rounded-2xl p-5 border border-emerald-500/40 space-y-4"></div>
+
+            <!-- 3秒判断チェックリスト -->
+            <div class="bg-gradient-to-br from-slate-900 to-slate-950 rounded-2xl p-4 border border-amber-500/30">
+              <h4 class="text-sm font-extrabold text-amber-400 flex items-center gap-1.5 mb-2.5">
+                <span>⏱️ プリフロップ 3秒判断チェックリスト</span>
+              </h4>
+              <ul class="space-y-2 text-xs text-slate-200">
+                <li class="flex items-start gap-2">
+                  <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">1</span>
+                  <span><strong>席の確認：</strong>自分は「前・中・後・BB」のどれか？</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">2</span>
+                  <span><strong>先行レイズ：</strong>前にレイズがいれば <code class="text-rose-400 font-bold">JJ+ / AK</code> 以外は一歩引く。</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">3</span>
+                  <span><strong>初心者の罠回避：</strong><code class="text-rose-400 font-bold">A + 弱数字オフスーツ(A7o等)</code> はBB以外即捨て。</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">4</span>
+                  <span><strong>ペアの階段：</strong>前=<strong class="text-emerald-400">77+</strong> ／ 中=<strong class="text-emerald-400">55+</strong> ／ 後=<strong class="text-emerald-400">22+</strong></span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 前の人の動き別：アクション＆ベットサイズ早見表 -->
+      <div class="card-surface rounded-2xl p-4 sm:p-6">
+        <h2 class="text-lg font-extrabold text-white flex items-center gap-2 mb-4">
+          <span class="w-2.5 h-6 bg-amber-500 rounded-full inline-block"></span>
+          前の人の動き別：アクション＆ベットサイズ早見表
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-700 text-slate-400 bg-slate-900/60">
+                <th class="p-3 rounded-tl-xl">自分の前の状況</th>
+                <th class="p-3">アクション</th>
+                <th class="p-3">ベットサイズ目安</th>
+                <th class="p-3 rounded-tr-xl">参加ハンドの基準</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-semibold text-white">誰も参加していない<br><span class="text-xs text-slate-400">（全員フォールド）</span></td>
+                <td class="p-3"><span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold">オープンレイズ</span></td>
+                <td class="p-3 font-bold text-amber-400">2.5 BB<br><span class="text-xs text-slate-400 font-normal">（ライブ卓は 3BB）</span></td>
+                <td class="p-3 text-slate-300">上の「ポジション別基準」に当てはまるハンド</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-semibold text-white">前にコール（リンプ）が<br>1人以上いる</td>
+                <td class="p-3"><span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold">アイソレート・レイズ</span></td>
+                <td class="p-3 font-bold text-amber-400">2.5BB ＋ リンプ人数×1BB<br><span class="text-xs text-slate-400 font-normal">（1人なら 3.5BB）</span></td>
+                <td class="p-3 text-slate-300">上の「ポジション別基準」に当てはまるハンド<br><span class="text-xs text-rose-400">※それ以外はフォールド</span></td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-semibold text-white">すでに誰かがレイズしている<br><span class="text-xs text-emerald-400">（自分が超強い手）</span></td>
+                <td class="p-3"><span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">再レイズ（3ベット）</span></td>
+                <td class="p-3 font-bold text-rose-400">後ろの席：相手の約3倍<br>前の席：相手の約3.5〜4倍</td>
+                <td class="p-3 font-bold text-white">超強力なハンドのみ：<br><span class="text-amber-300">JJ 以上（JJ〜AA）、AKs、AKo</span></td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="p-3 font-semibold text-white">すでに誰かがレイズしている<br><span class="text-xs text-sky-400">（様子見したい）</span></td>
+                <td class="p-3"><span class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-bold">コール</span></td>
+                <td class="p-3 font-bold text-sky-300">相手のレイズと同額</td>
+                <td class="p-3 text-slate-300"><strong class="text-white">自分が BTN のときのみ：</strong>TT〜77、AQs、AJs、KQs<br><span class="text-xs text-rose-400">※SBからは原則コールせず「3ベット or フォールド」の2択</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3.5 自分がオープンレイズ（2.5BB）した後に「3ベット」されたときの3択ルール -->
+      <div class="card-surface rounded-2xl p-4 sm:p-6 border border-rose-500/35 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-xs">対3ベット</span>
+            自分がオープンレイズ（2.5BB）した後に「3ベット」されたときの3択ルール
+          </h2>
+          <span class="text-xs text-rose-300 bg-rose-950/70 px-3 py-1 rounded-full border border-rose-500/30">オープンした手の約6〜7割は素直に降りる</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          自分が <strong class="text-white">2.5BB</strong> にオープンレイズした後、相手からさらにレイズ（<strong class="text-rose-300">3ベット</strong>：通常 7.5BB〜10BB 程度）が返ってきた場合は、「相手も相当強い手を持っている前提」でレンジを大幅に引き締めます。
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-rose-950/35 border border-rose-500/40 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center gap-2 mb-1.5">
+                <span class="text-xs font-extrabold text-rose-300">① 再々レイズ（4ベット）</span>
+                <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[11px] font-bold shrink-0">相手の 約2.2〜2.5倍</span>
+              </div>
+              <div class="text-base font-extrabold text-white mb-2">KK、AA、AKs、AKo のみ</div>
+            </div>
+            <p class="text-[11px] text-rose-200/85 bg-rose-950/60 p-2.5 rounded-lg leading-relaxed">
+              例：相手が 8BB なら <strong>18〜20BB</strong>。迷ったら QQ もコール止めにすると大怪我しません。さらにオールイン（5ベット）が返ってきたら <strong>KK・AA・AK は迷わずオールイン受け</strong>します。
+            </p>
+          </div>
+
+          <div class="bg-sky-950/35 border border-sky-500/40 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center gap-2 mb-1.5">
+                <span class="text-xs font-extrabold text-sky-300">② コール（1回ついていく）</span>
+                <span class="px-2 py-0.5 rounded bg-sky-600 text-white text-[11px] font-bold shrink-0">相手のレイズと同額</span>
+              </div>
+              <div class="text-sm font-extrabold text-white mb-2">QQ、JJ、TT、99、AQs、AJs、KQs</div>
+            </div>
+            <p class="text-[11px] text-sky-200/85 bg-sky-950/60 p-2.5 rounded-lg leading-relaxed">
+              相手が前の席（UTG等）からの3ベットなら <strong>QQ、JJ、AQs のみ</strong>に絞ります。フロップ後は主導権が相手側にあるため<strong>必ずチェック</strong>から入ります。
+            </p>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center gap-2 mb-1.5">
+                <span class="text-xs font-extrabold text-slate-300">③ フォールド（撤退：基本）</span>
+                <span class="px-2 py-0.5 rounded bg-slate-700 text-slate-200 text-[11px] font-bold shrink-0">0 BB（即撤退）</span>
+              </div>
+              <div class="text-sm font-extrabold text-slate-200 mb-2">上記以外のすべてのハンド</div>
+            </div>
+            <p class="text-[11px] text-slate-400 bg-slate-950/80 p-2.5 rounded-lg leading-relaxed">
+              例：<code class="text-slate-300">88以下、AQo、AJo、KQo、ATs、スーテッドコネクター</code> 等全部。最初に払った 2.5BB は必要経費と割り切って捨てます。
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-amber-950/30 border border-amber-500/40 rounded-xl p-3.5 text-xs text-amber-200 space-y-1.5">
+          <div><strong class="text-amber-300">⚠️ 注意①（もったいない病の禁止）：</strong>「2.5BB払ったのがもったいない」で <code>AQo</code> や <code>KQo</code> でコールしないこと。相手の <code>AA・KK・QQ・AK</code> にドミネイトされて大損します。</div>
+          <div><strong class="text-amber-300">⚠️ 注意②（特大3ベット警戒）：</strong>相手のサイズが異常に大きい（<strong>12〜15BB 以上</strong>）場合は、ほぼ <code>QQ〜AA・AK</code> しか入っていないため、<strong>QQ・JJ・AK 以外はすべてフォールド</strong>します。</div>
+        </div>
+      </div>
+
+      <!-- 4. BB専用ディフェンス基準詳細カード -->
+      <div class="card-surface rounded-2xl p-4 sm:p-6 border border-purple-500/30">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-purple-600 text-white text-xs">BB専用</span>
+            ビッグブラインド ディフェンス基準（対 2.2〜2.5BB・1対1）
+          </h2>
+          <span class="text-xs text-purple-300 bg-purple-950/80 px-3 py-1 rounded-full border border-purple-500/30">すでに1BB支払済みの割引オッズを活用</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div class="bg-rose-950/30 border border-rose-500/30 rounded-xl p-4">
+            <div class="text-xs font-bold text-rose-400 mb-1">① 再レイズ（3ベット：約3.5〜4倍）</div>
+            <div class="text-base font-extrabold text-white mb-2">JJ〜AA, AKs, AKo, AQs</div>
+            <p class="text-xs text-slate-300">フロップ以降最初に行動する不利を補うため、少し大きめ（約4倍）に打ち返します。</p>
+          </div>
+          <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-4">
+            <div class="text-xs font-bold text-emerald-400 mb-1">② コール（差額を払って守る）</div>
+            <ul class="text-xs text-slate-200 space-y-1 font-medium">
+              <li>• <strong>ペア：</strong>22〜TT 全部</li>
+              <li>• <strong>スーテッド：</strong>原則すべて（K2s, 64s等も全コール）</li>
+              <li>• <strong>オフスーツ：</strong>両方9以上（A9o〜T9o）および A8o〜A2o</li>
+            </ul>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-4">
+            <div class="text-xs font-bold text-slate-400 mb-1">③ フォールド（確実に捨てる）</div>
+            <div class="text-sm font-bold text-slate-200 mb-2">低いオフスーツのゴミ手</div>
+            <p class="text-xs text-slate-400">例：<code class="text-slate-300">K7o, Q6o, J5o, 94o, 72o</code> など。当たっても役が弱く大損するため機械的に捨てます。</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/90 rounded-xl p-3.5 border border-slate-800 text-xs text-slate-300 flex flex-col sm:flex-row gap-3 justify-between">
+          <div><strong class="text-amber-400">⚠️ 相手が前の席(UTG)からのレイズ時：</strong>弱いオフスーツ（A7o〜A2o, K9o〜T9o）はフォールドに引き締める。</div>
+          <div><strong class="text-amber-400">⚠️ 3人以上の多人数戦 / 3BB以上の大レイズ時：</strong>ペア全部・スーテッド全部・10以上の絵札2枚（ATo, KJo等）だけに絞る。</div>
+        </div>
+
+        <!-- BBでリンプ（1BBコール）されたときの特例ルール -->
+        <div class="mt-5 pt-5 border-t border-purple-500/30 space-y-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-xs font-extrabold">特例ルール</span>
+              BBでリンプ（1BBコール）されたときの戦略
+            </h3>
+            <span class="text-xs text-emerald-300 bg-emerald-950/70 px-3 py-1 rounded-full border border-emerald-500/30">タダ見（チェック権）があるためフォールド厳禁</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            BBですでに1BBを支払い済みの状態でリンプが回ってきた場合、タダでフロップを見られる（チェック権がある）ため、フォールドは絶対にせず「強い手だけレイズ、残りは全チェック」の2択にします。
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-emerald-950/35 border border-emerald-500/40 rounded-xl p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between items-center gap-2 mb-1.5">
+                  <span class="text-xs font-extrabold text-emerald-300">① レイズ（アイソレート）</span>
+                  <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-bold shrink-0">3.5BB ＋ 人数×1BB</span>
+                </div>
+                <ul class="text-xs text-slate-200 space-y-1 font-medium mb-2">
+                  <li>• <strong>ポケットペア：</strong>88 以上（88〜AA）</li>
+                  <li>• <strong>スーテッド：</strong>ATs 以上、KQs</li>
+                  <li>• <strong>オフスーツ：</strong>AJo 以上、KQo</li>
+                </ul>
+              </div>
+              <p class="text-[11px] text-emerald-200/80 bg-emerald-950/60 p-2.5 rounded-lg">
+                1人なら <strong>4.5BB</strong>。不利な席（OOP）のため通常のアイソレートより <strong>+1BB 大きめ</strong>に打ちます。
+              </p>
+            </div>
+
+            <div class="bg-sky-950/35 border border-sky-500/40 rounded-xl p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between items-center gap-2 mb-1.5">
+                  <span class="text-xs font-extrabold text-sky-300">② チェック（タダ見）</span>
+                  <span class="px-2 py-0.5 rounded bg-sky-600 text-white text-[11px] font-bold shrink-0">0 BB（チェック）</span>
+                </div>
+                <p class="text-xs text-slate-200 font-medium mb-2">
+                  上記以外のすべてのハンド（77〜22、A9o〜A2o、KJs、87s、72o などのゴミ手まで全部）
+                </p>
+              </div>
+              <p class="text-[11px] text-sky-200/80 bg-sky-950/60 p-2.5 rounded-lg">
+                タダでフロップを見てツーペア以上・強いドローができたときだけ勝負し、外れたら即降ります。
+              </p>
+            </div>
+
+            <div class="bg-slate-900/90 border border-rose-500/30 rounded-xl p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between items-center gap-2 mb-1.5">
+                  <span class="text-xs font-extrabold text-rose-400">③ フォールド</span>
+                  <span class="px-2 py-0.5 rounded bg-rose-600/80 text-white text-[11px] font-bold shrink-0">絶対に使わない</span>
+                </div>
+                <p class="text-xs text-slate-200 font-bold mb-2">
+                  対象ハンド：なし（0%）
+                </p>
+              </div>
+              <p class="text-[11px] text-slate-300 bg-slate-950/80 p-2.5 rounded-lg">
+                チェックすればタダで次のカードを見られるため、BBでリンプに対して降りることは100%ありません。
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-amber-950/30 border border-amber-500/40 rounded-xl p-3.5 text-xs text-amber-200 flex items-start gap-2.5">
+            <span class="text-base">⚠️</span>
+            <div>
+              <strong class="text-amber-300">注意点（リンプ・リレイズ警戒）：</strong>前の席からのリンプに対してレイズしたあと、相手から再レイズ（リンプ・リレイズ）が返ってきた場合は<strong>「AA / KK」の罠（スロープレイ）</strong>の可能性が高いため、KK・AA以外はフォールドを検討します。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ② フロップタブ
+    ========================================================= -->
+    <section id="panel-flop" class="tab-panel hidden fade-in space-y-6">
+      
+      <!-- 主導権別の行動フローチャート（2カラム比較） -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        
+        <!-- 左：レイズした側（CB戦略） -->
+        <div class="card-surface rounded-2xl p-5 border-t-4 border-t-emerald-500 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-emerald-400 uppercase">ルール ① • 主導権あり</span>
+              <h2 class="text-lg font-extrabold text-white">プリフロップで「レイズした側」</h2>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold">CB（継続ベット）戦略</span>
+          </div>
+
+          <div class="bg-slate-900/90 rounded-xl p-3.5 border border-amber-500/30">
+            <div class="text-xs font-extrabold text-amber-400 mb-1">👥 3人以上の多人数戦（マルチウェイ）のとき</div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              <strong class="text-emerald-400">「トップペア以上の役」</strong>か<strong class="text-emerald-400">「強いドロー（フラッシュ待ち・両面ストレート待ち）」</strong>があるときだけベット（<strong>ポット 60〜75%</strong>）。<span class="text-rose-400 font-bold">何もなければ即チェック。</span>
+            </p>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="text-xs font-extrabold text-sky-400">👤 1対1（ヘッズアップ）のときの3分類</div>
+            
+            <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-bold text-emerald-300">1. トップペア以上・強いドローあり</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-bold">必ずベット</span>
+              </div>
+              <p class="text-xs text-slate-300">ドライボードなら <strong>ポット 33%</strong>、ウェットボードなら <strong>ポット 65%</strong> で打つ。</p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-bold text-amber-300">2. ミドルペア・ボトムペア・オーバーカードなしポケット</span>
+                <span class="px-2 py-0.5 rounded bg-slate-700 text-slate-200 text-[11px] font-bold">チェック</span>
+              </div>
+              <p class="text-xs text-slate-400">強い手にはコールされ弱い手には降りられるため、ポットを小さく保つ。</p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-sky-950/30 border border-sky-500/30">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-bold text-sky-300">3. 完全に外れたとき（ブラフCB判断）</span>
+                <span class="px-2 py-0.5 rounded bg-sky-600 text-white text-[11px] font-bold">条件付き 33% CB</span>
+              </div>
+              <p class="text-xs text-slate-300">場に <strong class="text-white">「A」か「K」がある</strong>、または <strong class="text-white">バラバラのドライボード</strong>ならブラフCB（33%）。低い連番ウェットボード（例：<code class="text-rose-300">8♥ 7♥ 6♣</code>）なら諦めてチェック。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：コールして入った側 -->
+        <div class="card-surface rounded-2xl p-5 border-t-4 border-t-sky-500 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-sky-400 uppercase">ルール ② • 守り側（BBなど）</span>
+              <h2 class="text-lg font-extrabold text-white">プリフロップで「コールした側」</h2>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-bold">チェックから対応</span>
+          </div>
+
+          <div class="bg-slate-900/90 rounded-xl p-3.5 border border-sky-500/30 flex items-center gap-3">
+            <span class="text-2xl">🛡️</span>
+            <p class="text-xs text-slate-200">
+              最初の行動は<strong class="text-sky-400">必ず「チェック」</strong>（自分から先にドンクベットしない）。相手のCBを見たあと、自分の手札で3択を決めます。
+            </p>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-bold text-rose-300">1. ツーペア以上 ／ フラッシュ待ち＋オーバーカード2枚</span>
+                <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[11px] font-bold">チェックレイズ（約3倍）</span>
+              </div>
+              <p class="text-xs text-slate-300">超強力な役や最強クラスのセミブラフは、相手のCBに上乗せして一気にポットを奪いに行きます。</p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-bold text-emerald-300">2. トップペア ／ ミドルペア ／ フラッシュ・両面待ち</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-bold">コール</span>
+              </div>
+              <p class="text-xs text-slate-300">十分な強さ・アウツ（8〜9枚）があるため、コールして次のカードを見ます。</p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-bold text-slate-400">3. ボトムペア（弱キッカー）／ 完全な外れ</span>
+                <span class="px-2 py-0.5 rounded bg-slate-700 text-slate-300 text-[11px] font-bold">即フォールド</span>
+              </div>
+              <p class="text-xs text-slate-400">コールした側で外れたときは未練を残さず素直に降ります。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ルール ④：プリフロップで自分がレイズした側なのに相手から先にベット（ドンクベット）されたときの対応 -->
+      <div class="card-surface rounded-2xl p-5 border border-amber-500/40 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold text-amber-400 uppercase">ルール ④ • 主導権側の緊急対応（ドンクベット対策）</span>
+            <h2 class="text-lg font-extrabold text-white">プリフロップで自分がレイズした側なのに、相手から先にベットされたとき</h2>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold">即フォールドせず3択判定</span>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          プリフロップで自分がレイズして主導権を持っているにもかかわらず、フロップでコール側（BBなど）から先にベット（<strong>ドンクベット</strong>）された場合、ターン・リバーのレイズと異なり「弱いペア・ドロー・探り打ち」が多く含まれるため、自分の手の強さで3択を決めます。
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-rose-950/35 border border-rose-500/40 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center gap-2 mb-1.5">
+                <span class="text-xs font-extrabold text-rose-300">① 超強い役・最強ドロー</span>
+                <span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[11px] font-bold shrink-0">レイズ（約3倍）</span>
+              </div>
+              <ul class="text-xs text-slate-200 space-y-1 mb-2">
+                <li>• ツーペア以上（セット等）</li>
+                <li>• 強いトップペア（<code>AK, AQ</code> 等）</li>
+                <li>• フラッシュ待ち＋オーバーカード2枚</li>
+              </ul>
+            </div>
+            <p class="text-[11px] text-rose-200/80 bg-rose-950/60 p-2 rounded-lg">
+              相手が弱いペアやドローで打っているなら絶好の稼ぎ時。主導権を取り返してポットを膨らませます。
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-emerald-950/35 border border-emerald-500/40 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center gap-2 mb-1.5">
+                <span class="text-xs font-extrabold text-emerald-300">② 戦える手・標準ドロー</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-bold shrink-0">コール（1回様子見）</span>
+              </div>
+              <ul class="text-xs text-slate-200 space-y-1 mb-2">
+                <li>• 普通のトップペア／ミドルペア／オーバーペア</li>
+                <li>• フラッシュ待ち／両面ストレート待ち</li>
+                <li>• <code>Aハイ</code>（ポット33%以下の安いベット時のみ）</li>
+              </ul>
+            </div>
+            <p class="text-[11px] text-emerald-200/80 bg-emerald-950/60 p-2 rounded-lg">
+              レイズすると弱い手を降ろして強い手だけを残すため、コールしてターンを見ます。
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-700 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center gap-2 mb-1.5">
+                <span class="text-xs font-extrabold text-slate-400">③ 弱い手・完全な外れ</span>
+                <span class="px-2 py-0.5 rounded bg-slate-700 text-slate-200 text-[11px] font-bold shrink-0">即フォールド</span>
+              </div>
+              <ul class="text-xs text-slate-300 space-y-1 mb-2">
+                <li>• ボトムペア（弱キッカー）</li>
+                <li>• ガットショット（内側1枚待ち）</li>
+                <li>• 役もドローもない完全な外れ</li>
+              </ul>
+            </div>
+            <p class="text-[11px] text-slate-400 bg-slate-950/80 p-2 rounded-lg">
+              相手が先に打ってきた時点でブラフは通りにくいため、未練を残さず降ります。
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-amber-950/30 border border-amber-500/40 rounded-xl p-3 text-xs text-amber-200 flex items-start gap-2">
+          <span class="text-base">⚠️</span>
+          <div>
+            <strong class="text-amber-300">例外（特大ベット警戒）：</strong>相手がいきなり<strong>ポット 75〜100% 以上</strong>の特大ベットで先に打ってきた場合、<strong>ツーペア以上</strong>はコール（またはオールイン）で勝負し、ワンペアやドローは無理せずコールで様子見するか堅い相手ならフォールドして被害を抑えます。
+          </div>
+        </div>
+      </div>
+
+      <!-- ボード質感別ベットサイズ＆オッズ早見表 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 card-surface rounded-2xl p-5">
+          <h3 class="text-base font-extrabold text-white flex items-center gap-2 mb-3">
+            <span class="w-2 h-5 bg-amber-500 rounded-full"></span>
+            ルール ③：ボード質感別 ベットサイズ（自分が打つとき）
+          </h3>
+          <div class="space-y-3">
+            <div class="p-4 rounded-xl bg-slate-900/90 border border-emerald-500/30">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-emerald-400 text-sm">🏜️ ドライボード（バラバラの場）</span>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-extrabold text-xs">ポットの 33%（1/3）</span>
+              </div>
+              <div class="text-xs text-amber-300 font-mono mb-1.5">例：K♠ 7♦ 2♣ ／ A♥ 8♣ 3♦</div>
+              <p class="text-xs text-slate-300">相手も外れていることが多いため、安い額で十分に降ろせ、外れたときの傷も浅く済みます。</p>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-900/90 border border-rose-500/30">
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-rose-400 text-sm">🌊 ウェットボード（連続・同柄多め）</span>
+                <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-extrabold text-xs">ポットの 65%（2/3）</span>
+              </div>
+              <div class="text-xs text-amber-300 font-mono mb-1.5">例：J♥ 10♥ 8♠ ／ 9♣ 8♣ 7♦</div>
+              <p class="text-xs text-slate-300">相手のフラッシュやストレート待ちに安くカードを引かせないよう、大きく打って守ります。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 card-surface rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-extrabold text-white flex items-center gap-2 mb-1">
+              <span class="w-2 h-5 bg-purple-500 rounded-full"></span>
+              オッズと勝率の使い分け早見表
+            </h3>
+            <p class="text-xs text-slate-400 mb-3">ポット半分以下は自動コール。「特大ベット」が来たときだけ確認します。</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-900 text-slate-400 border-b border-slate-700">
+                    <th class="p-2.5">相手のベット額</th>
+                    <th class="p-2.5">必要勝率</th>
+                    <th class="p-2.5">ドロー（待ち）判断</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800">
+                  <tr>
+                    <td class="p-2.5 font-bold text-white">ポット 33% (1/3)</td>
+                    <td class="p-2.5 text-emerald-400 font-bold">約 20%</td>
+                    <td class="p-2.5 text-slate-300">フラッシュ(9枚)・両面(8枚)は<strong>自動コール</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="p-2.5 font-bold text-white">ポット 50% (半分)</td>
+                    <td class="p-2.5 text-emerald-400 font-bold">約 25%</td>
+                    <td class="p-2.5 text-slate-300">フラッシュ(9枚)・両面(8枚)は<strong>自動コール</strong></td>
+                  </tr>
+                  <tr class="bg-rose-950/20">
+                    <td class="p-2.5 font-bold text-rose-300">ポット 100% 以上</td>
+                    <td class="p-2.5 text-rose-400 font-bold">約 33% 以上</td>
+                    <td class="p-2.5 text-slate-200">ターン(残り1枚)では完成率約18%で不足 → <strong>原則フォールド</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="mt-3 p-2.5 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-400">
+            ※<strong class="text-slate-200">ガットショット</strong>（内側1枚待ち：アウツ4枚）は完成率が低く（ターン約8%）、相手ベットが25%以下でない限り即フォールド。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ③ ターン＆リバータブ
+    ========================================================= -->
+    <section id="panel-turnriver" class="tab-panel hidden fade-in space-y-6">
+      
+      <!-- ルール①：ターン（4枚目）ダブルバレル3分類 -->
+      <div class="card-surface rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-bold text-amber-400 uppercase">ルール ① • 4枚目のカード</span>
+            <h2 class="text-lg font-extrabold text-white">ターン（ダブルバレル）の3分類基準</h2>
+          </div>
+          <span class="text-xs text-slate-400">フロップCBにコールされた＝相手にも「ペア or 強ドロー」がある前提</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-emerald-950/35 border border-emerald-500/40 rounded-2xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-extrabold text-emerald-400">① 強い役・強いドロー</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold">60〜75% ベット</span>
+              </div>
+              <ul class="text-xs text-slate-200 space-y-1 mb-3">
+                <li>• 強いトップペア（<strong>キッカー J 以上</strong>）</li>
+                <li>• ツーペア以上（セット等）</li>
+                <li>• フラッシュ待ち ／ 両面ストレート待ち</li>
+              </ul>
+            </div>
+            <p class="text-[11px] text-emerald-200/80 bg-emerald-950/60 p-2.5 rounded-lg">
+              強い役で利益を伸ばし、強いドローは「降ろしても勝ち・引いても勝ち」のセミブラフとして攻めます。
+            </p>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-extrabold text-amber-400">② 中くらいの役</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-200 text-xs font-bold">チェック</span>
+              </div>
+              <ul class="text-xs text-slate-200 space-y-1 mb-3">
+                <li>• 弱いキッカーのトップペア（A5, K9等）</li>
+                <li>• ミドルペア ／ ボトムペア</li>
+                <li>• オーバーカードなしのポケットペア</li>
+              </ul>
+            </div>
+            <p class="text-[11px] text-slate-400 bg-slate-950/80 p-2.5 rounded-lg">
+              打つと自分より強い手にだけコールされて損をするため、ポットを抑えてショーダウンを目指します。
+            </p>
+          </div>
+
+          <div class="bg-sky-950/30 border border-sky-500/30 rounded-2xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-extrabold text-sky-400">③ 完全に外れた（ブラフ）</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-sky-500/40 text-xs font-bold">原則チェック</span>
+              </div>
+              <p class="text-xs text-slate-300 mb-3">
+                適当な2発目ブラフは禁止。原則チェックして諦めます。
+              </p>
+            </div>
+            <p class="text-[11px] text-sky-200 bg-sky-950/70 p-2.5 rounded-lg border border-sky-500/20">
+              <strong>例外：</strong>場に <strong class="text-white">「A」か「K」が落ちたとき</strong>、または相手が明らかに弱気なときだけ、<strong>ポット 65%</strong> のブラフを1回だけ打ちます。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ルール②：リバー（5枚目）最終決戦3択 -->
+      <div class="card-surface rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-xs font-bold text-rose-400 uppercase">ルール ② • 5枚目のカード（最終決戦）</span>
+            <h2 class="text-lg font-extrabold text-white">リバーの判断基準（セミブラフ消滅）</h2>
+          </div>
+          <span class="text-xs text-slate-400">次のカードがないため「今の強さ」だけで3択決定</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-emerald-950/35 border border-emerald-500/30">
+            <div class="text-xs font-bold text-emerald-400 mb-1">① ツーペア以上・強いトップペア</div>
+            <div class="text-sm font-extrabold text-white mb-2">ポット 50〜70% でバリューベット</div>
+            <p class="text-xs text-slate-300">相手のワンペアからコールをもらう額を狙います（ドローが外れた場なら 40〜50% でもOK）。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-amber-950/25 border border-amber-500/30">
+            <div class="text-xs font-bold text-amber-400 mb-1">② 中くらいのワンペア</div>
+            <div class="text-sm font-extrabold text-white mb-2">自分からは絶対に「チェック」</div>
+            <p class="text-xs text-slate-300">相手が打ってきたら、<strong>ポット 50% 以下なら1回コール</strong>（ブラフ警戒）、<strong>75〜100% の特大ベットなら即フォールド</strong>。</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-700">
+            <div class="text-xs font-bold text-slate-400 mb-1">③ 役なし（ドロー外れ・ハイカード）</div>
+            <div class="text-sm font-extrabold text-white mb-2">原則チェック（ギブアップ）</div>
+            <p class="text-xs text-slate-400">すでに2回コールしている相手をリバーで降ろすのは難しいため、無理せず諦めます。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ルール③：危険なカード＆レイズ撤退アラート ＋ キッカー用語メモ -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 bg-rose-950/25 border border-rose-500/40 rounded-2xl p-5">
+          <h3 class="text-base font-extrabold text-rose-400 flex items-center gap-2 mb-3">
+            <span>🚨 ルール ③：危険なカード（スケアカード）＆レイズ撤退基準</span>
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="bg-slate-950/80 p-3.5 rounded-xl border border-rose-500/20">
+              <div class="font-bold text-rose-300 mb-1">1. 同マークが3枚揃った</div>
+              <p class="text-slate-300">フラッシュ完成ボード。自分がフラッシュを持っていなければ一旦チェックに回る。</p>
+            </div>
+            <div class="bg-slate-950/80 p-3.5 rounded-xl border border-rose-500/20">
+              <div class="font-bold text-rose-300 mb-1">2. 数字が4枚連続しそう</div>
+              <p class="text-slate-300">例：<code class="text-amber-300">J-10-8-9</code> などのストレート完成ボードでは無理なベットを止める。</p>
+            </div>
+            <div class="bg-rose-950/60 p-3.5 rounded-xl border border-rose-500/50">
+              <div class="font-bold text-white mb-1">3. 相手から「レイズ」が来た</div>
+              <p class="text-rose-200 font-semibold">ターン・リバーのレイズは9割以上が「ツーペア以上の本物」。ワンペアは即フォールド！</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 card-surface rounded-2xl p-5 border border-amber-500/30 flex flex-col justify-center">
+          <div class="text-xs font-bold text-amber-400 mb-1">📖 用語メモ：キッカー（Kicker）</div>
+          <h4 class="text-sm font-extrabold text-white mb-2">同じペア同士の勝敗を決める添え札</h4>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            例：場に <code class="text-amber-300">A</code> があり、<code class="text-emerald-300">AK</code> vs <code class="text-rose-300">AQ</code> がぶつかるとキッカー <code class="text-emerald-300">K &gt; Q</code> で勝利。<br>
+            強いキッカー（AK, AQ）は強気に打ち、弱いキッカー（A5, K9）はチェックでポットを抑えます。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ④ クイック判断ナビゲータータブ（実戦診断ツール）
+    ========================================================= -->
+    <section id="panel-navigator" class="tab-panel hidden fade-in space-y-6">
+      <div class="card-surface rounded-2xl p-5 sm:p-6 border border-amber-500/40">
+        <div class="mb-5">
+          <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">実戦サポートツール</span>
+          <h2 class="text-xl font-extrabold text-white mt-2">⚡ クイック判断ナビゲーター</h2>
+          <p class="text-xs text-slate-400 mt-1">今の状況をポチポチ選ぶだけで、まとめシートの単純ルールに基づいた推奨アクションとサイズを即座に表示します。</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 space-y-5">
+            <div>
+              <label class="block text-xs font-bold text-slate-400 uppercase mb-2">STEP 1：今のラウンド</label>
+              <div class="grid grid-cols-4 gap-2" id="nav-round-group">
+                <button onclick="setNavState('round', 'preflop')" data-val="preflop" class="nav-opt-round py-2.5 px-2 rounded-xl font-bold text-xs border bg-emerald-600 text-white border-emerald-400">プリフロップ</button>
+                <button onclick="setNavState('round', 'flop')" data-val="flop" class="nav-opt-round py-2.5 px-2 rounded-xl font-bold text-xs border bg-slate-900 text-slate-300 border-slate-700">フロップ</button>
+                <button onclick="setNavState('round', 'turn')" data-val="turn" class="nav-opt-round py-2.5 px-2 rounded-xl font-bold text-xs border bg-slate-900 text-slate-300 border-slate-700">ターン</button>
+                <button onclick="setNavState('round', 'river')" data-val="river" class="nav-opt-round py-2.5 px-2 rounded-xl font-bold text-xs border bg-slate-900 text-slate-300 border-slate-700">リバー</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-400 uppercase mb-2">STEP 2：自分の立場・場の状況</label>
+              <div id="nav-situation-group" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-400 uppercase mb-2">STEP 3：自分の手札・現在の役</label>
+              <div id="nav-hand-group" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5">
+            <div id="nav-result-box" class="h-full rounded-2xl p-6 bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/60 border-2 border-emerald-500/50 flex flex-col justify-between emerald-glow"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ⑤ 実践ドリル（テーブル演習）タブ
+    ========================================================= -->
+    <section id="panel-drill" class="tab-panel hidden fade-in space-y-5">
+      
+      <!-- ドリルヘッダー＆スコア進捗バー -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 border border-amber-500/40">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-xs font-extrabold border border-rose-500/40">全8問・段階進行シミュレーション</span>
+              <span class="text-xs text-slate-400 font-bold">6-MAX TABLE</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-white mt-1.5">🎯 実践ドリル（プリフロップ〜リバー通し演習）</h2>
+          </div>
+          <div class="flex items-center gap-3 bg-slate-900/90 px-3.5 py-2 rounded-xl border border-slate-800">
+            <div class="text-xs">
+              <span class="text-slate-400">クリア進捗：</span>
+              <strong id="drill-progress-text" class="text-emerald-400 text-sm font-extrabold">0 / 8 問</strong>
+            </div>
+            <span class="text-slate-700">|</span>
+            <div class="text-xs">
+              <span class="text-slate-400">一発正解率：</span>
+              <strong id="drill-accuracy-text" class="text-amber-400 text-sm font-extrabold">- %</strong>
+            </div>
+            <button onclick="resetDrillProgress()" class="ml-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold transition">
+              リセット
+            </button>
+          </div>
+        </div>
+
+        <!-- 第1問〜第8問セレクターピル -->
+        <div id="drill-question-pills" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2"></div>
+      </div>
+
+      <!-- メイン演習エリア：左(ビジュアルテーブル) ＋ 右(状況＆アクション選択) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        
+        <!-- 左7カラム：ビジュアル・ポーカーテーブル -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="card-surface rounded-2xl p-3.5 sm:p-5 border border-emerald-500/35 relative overflow-hidden">
+            
+            <!-- シナリオタイトル＆ストリート進行バッジ -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <span id="drill-q-badge" class="text-xs font-extrabold text-amber-400">第1問</span>
+                <h3 id="drill-q-title" class="text-sm sm:text-base font-extrabold text-white">タイトル</h3>
+              </div>
+              <div id="drill-street-steps" class="flex items-center gap-1 text-[11px] font-bold"></div>
+            </div>
+
+            <!-- 6人MAX 楕円ポーカーテーブル UI -->
+            <div class="relative w-full py-6 sm:py-8 px-2 sm:px-6">
+              <div class="poker-table-rail rounded-[95px] sm:rounded-[135px] p-2.5 sm:p-3.5 mx-auto max-w-[540px]">
+                <div class="poker-table-felt rounded-[84px] sm:rounded-[120px] border-2 border-emerald-400/25 min-h-[275px] sm:min-h-[315px] relative flex flex-col items-center justify-center p-4">
+                  
+                  <!-- テーブル中央ロゴ透かし -->
+                  <div class="text-emerald-200/15 font-black text-base sm:text-xl tracking-widest select-none pointer-events-none mb-1.5">
+                    HOLD'EM DOJO
+                  </div>
+
+                  <!-- ポット総額表示バッジ -->
+                  <div class="px-3.5 py-1 rounded-full bg-slate-950/90 border border-amber-400/60 shadow-md flex items-center gap-1.5 mb-3 z-10">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                    <span class="text-[11px] text-slate-300 font-bold">POT:</span>
+                    <span id="drill-pot-amount" class="text-xs sm:text-sm font-black text-amber-300">1.5 BB</span>
+                  </div>
+
+                  <!-- コミュニティカード5枚スロット -->
+                  <div id="drill-board-cards" class="flex items-center justify-center gap-1.5 sm:gap-2.5 z-10 min-h-[64px] sm:min-h-[78px]"></div>
+
+                  <!-- 6座席配置レイヤー -->
+                  <div id="drill-seats-layer" class="inset-0 pointer-events-none"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 手前：プレイヤー（YOU）のホールカード2枚＆ポジション情報 -->
+            <div class="mt-2 bg-slate-950/95 rounded-2xl p-3.5 sm:p-4 border border-amber-500/45 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <div id="drill-hero-cards" class="flex items-center gap-2"></div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[11px] font-black">★ YOU (あなた)</span>
+                    <span id="drill-hero-pos" class="text-sm font-extrabold text-amber-300">CO</span>
+                  </div>
+                  <div id="drill-hero-hand-desc" class="text-xs text-slate-200 mt-1 font-semibold">ハンド解説</div>
+                  <div id="drill-hero-stack" class="text-[11px] text-slate-400 mt-0.5">残りスタック: 100 BB</div>
+                </div>
+              </div>
+              <div class="w-full sm:w-auto sm:text-right border-t sm:border-t-0 border-slate-800 pt-2 sm:pt-0">
+                <div class="text-[11px] text-slate-400">現在の場・状況サマリー</div>
+                <div id="drill-board-texture" class="text-xs font-bold text-emerald-300 mt-0.5">プリフロップ</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 右5カラム：状況説明・アクション選択・解説フィードバック -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="card-surface rounded-2xl p-5 border border-slate-700 space-y-4">
+            
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span id="drill-step-label" class="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-extrabold">STEP 1：プリフロップ</span>
+                <span id="drill-step-counter" class="text-xs text-slate-400 font-bold">1 / 4</span>
+              </div>
+              <p id="drill-situation-text" class="text-xs sm:text-sm text-slate-100 leading-relaxed bg-slate-900/90 p-3.5 rounded-xl border border-slate-800 mt-2"></p>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold text-amber-400 mb-2">👇 あなたのアクションを選択してください：</div>
+              <div id="drill-options-container" class="space-y-2.5"></div>
+            </div>
+
+            <!-- 判定フィードバック＆ルール解説ボックス -->
+            <div id="drill-feedback-box" class="hidden rounded-2xl p-4 border space-y-3 fade-in">
+              <div class="flex items-center justify-between gap-2">
+                <span id="drill-feedback-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black shrink-0">正解！</span>
+                <span id="drill-feedback-rule-tag" class="text-[11px] font-bold text-slate-300 text-right">根拠ルール</span>
+              </div>
+              <p id="drill-feedback-text" class="text-xs sm:text-sm text-slate-100 leading-relaxed"></p>
+              <div id="drill-next-btn-area" class="pt-1 flex flex-wrap gap-2"></div>
+            </div>
+
+          </div>
+
+          <div class="bg-slate-950/80 rounded-2xl p-4 border border-slate-800 text-xs text-slate-300 space-y-1.5">
+            <div class="font-bold text-amber-400 flex items-center gap-1.5">
+              <span>💡 迷ったときの思考順序（まとめシート基準）</span>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              ① 自分の席と主導権（レイズ側かコール側か）を確認 → ② 自分の役の強さ（強い役・中くらい・外れ/ドロー）を3分類 → ③ 場の質感（ドライ33% / ウェット65%）と相手のレイズ・特大ベット警戒を当てはめる。
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================
+    // 1. タブ切り替えロジック
+    // =========================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const targetPanel = document.getElementById('panel-' + tabId);
+      if (targetPanel) {
+        targetPanel.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.id === 'tab-navigator') {
+          btn.className = 'tab-btn flex-1 min-w-[110px] py-2 px-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30';
+        } else if (btn.id === 'tab-drill') {
+          btn.className = 'tab-btn flex-1 min-w-[125px] py-2 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5 bg-gradient-to-r from-rose-600/30 to-amber-500/30 text-amber-200 border border-amber-400/60 hover:from-rose-600/40 hover:to-amber-500/40 shadow-sm';
+        } else {
+          btn.className = 'tab-btn flex-1 min-w-[100px] py-2 px-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 bg-slate-800/90 text-slate-300 hover:bg-slate-800';
+        }
+      });
+
+      const activeBtn = document.getElementById('tab-' + tabId);
+      if (!activeBtn) return;
+
+      if (tabId === 'navigator') {
+        activeBtn.className = 'tab-btn flex-1 min-w-[110px] py-2 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 bg-amber-500 text-slate-950 shadow-md';
+      } else if (tabId === 'drill') {
+        activeBtn.className = 'tab-btn flex-1 min-w-[125px] py-2 px-2.5 rounded-xl font-black text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5 bg-gradient-to-r from-rose-600 to-amber-500 text-slate-950 shadow-md ring-2 ring-amber-300/60';
+      } else {
+        activeBtn.className = 'tab-btn flex-1 min-w-[100px] py-2 px-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-1 bg-emerald-600 text-white shadow-md';
+      }
+    }
+
+    // =========================================================
+    // 2. 13x13 スターティングハンドマトリクス生成＆ハイライト
+    // =========================================================
+    const RANKS = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
+
+    function evaluateHandStatus(r1, r2, isSuited, isPair, pos) {
+      const isPremium3Bet = (isPair && r1 <= 3) || (r1 === 0 && r2 === 1);
+      if (pos === 'bb' && (isPremium3Bet || (r1 === 0 && r2 === 2 && isSuited))) {
+        return 'threebet';
+      }
+      if (pos !== 'bb' && isPremium3Bet) {
+        return 'threebet';
+      }
+
+      if (pos === 'early') {
+        if (isPair && r1 <= 6) return 'play';
+        if (isSuited && ((r1 === 0 && r2 <= 4) || (r1 === 1 && r2 === 2))) return 'play';
+        if (!isSuited && !isPair && (r1 === 0 && r2 <= 2)) return 'play';
+        return 'fold';
+      }
+
+      if (pos === 'middle') {
+        if (isPair && r1 <= 8) return 'play';
+        if (isSuited) {
+          if (r1 === 0) return 'play';
+          if (r1 === 1 && r2 <= 4) return 'play';
+          if (r1 === 2 && r2 <= 4) return 'play';
+          if (r1 === 3 && r2 === 4) return 'play';
+        }
+        if (!isSuited && !isPair) {
+          if (r1 === 0 && r2 <= 3) return 'play';
+          if (r1 === 1 && r2 === 2) return 'play';
+        }
+        return 'fold';
+      }
+
+      if (pos === 'late') {
+        if (isPair) return 'play';
+        if (isSuited) {
+          if (r1 === 0) return 'play';
+          if (r1 === 1 && r2 <= 6) return 'play';
+          if (r1 === 2 && r2 <= 5) return 'play';
+          if (r1 === 3 && r2 <= 5) return 'play';
+          if (r2 - r1 === 1 && r1 <= 8) return 'play';
+        }
+        if (!isSuited && !isPair) {
+          if (r1 <= 3 && r2 <= 4) return 'play';
+        }
+        return 'fold';
+      }
+
+      if (pos === 'bb') {
+        if (isPair) return 'play';
+        if (isSuited) return 'play';
+        if (!isSuited && !isPair) {
+          if (r1 === 0) return 'play';
+          if (r1 <= 4 && r2 <= 5) return 'play';
+        }
+        return 'fold';
+      }
+      return 'fold';
+    }
+
+    const POS_DETAILS = {
+      early: {
+        title: '① 前の席（UTGなど）の基準',
+        rate: '参加率目安：約 10〜15%',
+        badgeColor: 'text-emerald-400',
+        pairs: '77 以上（77 〜 AA）',
+        suited: 'ATs 以上（ATs〜AKs）、KQs',
+        offsuit: 'AQo 以上（AKo, AQo）',
+        note: '最初に行動する最も不利な席です。66以下のペアやKJo、AToは勇気を持って捨てます。'
+      },
+      middle: {
+        title: '② 真ん中の席（MP / HJ）の基準',
+        rate: '参加率目安：約 18〜22%',
+        badgeColor: 'text-amber-400',
+        pairs: '55 以上（55 〜 AA）',
+        suited: 'A2s〜AKs 全部、KTs 以上、QTs 以上、JTs',
+        offsuit: 'AJo 以上、KQo',
+        note: '「Aのスーテッド全部」が解禁されます。後ろの人数が減るため少し幅を広げます。'
+      },
+      late: {
+        title: '③ 後ろの席（CO / BTN / SB）の基準',
+        rate: '参加率目安：約 30〜45%',
+        badgeColor: 'text-sky-400',
+        pairs: '22 〜 AA 全部（全ペア参加）',
+        suited: 'A2s〜AKs 全部、K8s+、Q9s+、J9s+、65s 以上の連続数字',
+        offsuit: 'ATo+、KTo+、QTo+、JTo（10以上の絵札2枚）',
+        note: '最後に行動できる有利な席です。全員フォールドで回ってきたら積極的に2.5BBレイズで攻めます。'
+      },
+      bb: {
+        title: '④ BBディフェンス（対 2.2〜2.5BB・1対1）',
+        rate: '割引オッズ防衛レンジ',
+        badgeColor: 'text-purple-400',
+        pairs: '22〜TT コール ／ JJ〜AA は約4倍で3ベット',
+        suited: '原則すべてコール（AQs, AKs は3ベット）',
+        offsuit: '両方9以上（A9o〜T9o）と A8o〜A2o をコール（AKoは3ベット）',
+        note: '低いオフスーツ（K7o, Q6o, 94o等）を確実に捨てることがBBで負けないコツです。'
+      }
+    };
+
+    function selectPosition(pos) {
+      document.querySelectorAll('.pos-btn').forEach(btn => {
+        btn.className = 'pos-btn p-3 rounded-xl border text-left transition-all bg-slate-900/70 border-slate-700 hover:border-slate-500';
+      });
+      const activeBtn = document.getElementById('pos-btn-' + pos);
+      if (activeBtn) {
+        activeBtn.className = 'pos-btn p-3 rounded-xl border text-left transition-all bg-emerald-950/60 border-emerald-500 ring-2 ring-emerald-500/30';
+      }
+
+      const container = document.getElementById('hand-matrix');
+      if (!container) return;
+      container.innerHTML = '';
+      for (let row = 0; row < 13; row++) {
+        for (let col = 0; col < 13; col++) {
+          const isPair = row === col;
+          const isSuited = col > row;
+          const r1 = Math.min(row, col);
+          const r2 = Math.max(row, col);
+          const label = isPair
+            ? RANKS[r1] + RANKS[r2]
+            : RANKS[r1] + RANKS[r2] + (isSuited ? 's' : 'o');
+
+          const status = evaluateHandStatus(r1, r2, isSuited, isPair, pos);
+          const cell = document.createElement('div');
+          cell.textContent = label;
+
+          if (status === 'threebet') {
+            cell.className = 'matrix-cell bg-rose-600 text-white shadow-sm border border-rose-400/50';
+          } else if (status === 'play') {
+            cell.className = 'matrix-cell bg-emerald-600 text-white shadow-sm border border-emerald-400/40';
+          } else {
+            cell.className = 'matrix-cell bg-slate-900/90 text-slate-600 border border-slate-800/80';
+          }
+          container.appendChild(cell);
+        }
+      }
+
+      const d = POS_DETAILS[pos];
+      document.getElementById('pos-detail-card').innerHTML = `
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-extrabold text-white">${d.title}</h3>
+            <span class="text-xs font-bold ${d.badgeColor}">${d.rate}</span>
+          </div>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <span class="text-slate-400 block mb-0.5">ポケットペア</span>
+            <strong class="text-emerald-300 text-sm">${d.pairs}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <span class="text-slate-400 block mb-0.5">スーテッド（同じマーク）</span>
+            <strong class="text-amber-300 text-sm">${d.suited}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <span class="text-slate-400 block mb-0.5">オフスーツ（違うマーク）</span>
+            <strong class="text-sky-300 text-sm">${d.offsuit}</strong>
+          </div>
+        </div>
+        <p class="text-xs text-slate-300 bg-slate-800/60 p-3 rounded-xl leading-relaxed">
+          💡 ${d.note}
+        </p>
+      `;
+    }
+
+    // =========================================================
+    // 3. クイック判断ナビゲーター（実戦診断）
+    // =========================================================
+    const NAV_CONFIG = {
+      preflop: {
+        situations: [
+          { id: 'unopened', label: '誰も参加していない（全員フォールド）' },
+          { id: 'limped', label: '前にリンプ（コール）が1人以上いる（BB以外）' },
+          { id: 'bb_limped', label: '自分がBBで、前の人がリンプ（1BBコール）してきた' },
+          { id: 'vs_raise', label: 'すでに誰かがレイズしている' },
+          { id: 'opened_vs_3bet', label: '自分が2.5BBレイズした後に、相手から3ベット（再レイズ）された' },
+          { id: 'bb_def', label: '自分がBBで標準レイズ(2.5BB)を受けた' }
+        ],
+        hands: [
+          { id: 'fourbet_premium', label: '4ベット級（KK / AA / AKs / AKo）' },
+          { id: 'threebet_call', label: '3ベットコール級（QQ〜99 / AQs / AJs / KQs）' },
+          { id: 'premium', label: '3ベット級（JJ〜AA / AK）' },
+          { id: 'bb_limp_raise', label: 'BBリンプ用レイズ基準（88+ / ATs+ / KQs / AJo+ / KQo）' },
+          { id: 'in_range', label: '自分の席の参加基準内の手札' },
+          { id: 'btn_call', label: 'TT〜77 / AQs / AJs / KQs（自分がBTN）' },
+          { id: 'bb_suited_pair', label: 'BB用：全ペア / 全スーテッド / 9以上オフ・Axo' },
+          { id: 'trash', label: '基準外の手札（88以下・AQo・KQo・A7o等の弱いハンド）' }
+        ]
+      },
+      flop: {
+        situations: [
+          { id: 'pfr_hu_dry', label: '自分がレイズ側（1対1・バラバラのドライ場）' },
+          { id: 'pfr_hu_wet', label: '自分がレイズ側（1対1・連続/同柄のウェット場）' },
+          { id: 'pfr_multi', label: '自分がレイズ側（3人以上の多人数戦）' },
+          { id: 'caller_vs_cb', label: '自分がコール側（チェック後に相手CBを受けた）' },
+          { id: 'pfr_vs_donk', label: '自分がレイズ側なのに、相手から先にベット（ドンクベット）された' },
+          { id: 'pfr_vs_donk_big', label: '自分がレイズ側なのに、ポット75〜100%以上の特大ドンクベットが来た' }
+        ],
+        hands: [
+          { id: 'monster', label: 'ツーペア以上 ／ 強トップペア(AK,AQ) ／ 強フラッシュ待ち＋2オーバー' },
+          { id: 'top_or_draw', label: '普通のトップペア ／ フラッシュ待ち・両面ストレート待ち' },
+          { id: 'mid_pair', label: 'ミドルペア ／ オーバーカードなしポケット（オーバーペア）' },
+          { id: 'air_ak', label: '安いベット時のAハイ（33%以下）／ 完全な外れ（場に A か K がある）' },
+          { id: 'air', label: 'ボトムペア ／ ガットショット ／ 完全な外れ（A・Kなし）' }
+        ]
+      },
+      turn: {
+        situations: [
+          { id: 'turn_ip', label: '自分のアクション番（相手チェック等）' },
+          { id: 'turn_scare', label: '危険カード出現（同柄3枚目 / 4連番ボード）' },
+          { id: 'turn_raised', label: '相手から「レイズ（または特大ベット）」が来た' }
+        ],
+        hands: [
+          { id: 'two_pair_plus', label: 'ツーペア以上（フラッシュ/ストレート完成含む）' },
+          { id: 'strong_tp_draw', label: '強いトップペア(キッカーJ+) ／ 強ドロー(8〜9枚)' },
+          { id: 'weak_tp_mid', label: '弱いキッカーのトップペア ／ ミドルペア' },
+          { id: 'air_ak_drop', label: '完全な外れ（場にAかKが落ちた・相手弱気）' },
+          { id: 'air_giveup', label: '完全な外れ（その他）' }
+        ]
+      },
+      river: {
+        situations: [
+          { id: 'river_checked', label: '相手がチェックしてきた（自分のアクション）' },
+          { id: 'river_bet_small', label: '相手が「ポット 50% 以下」をベットしてきた' },
+          { id: 'river_bet_big', label: '相手が「ポット 75〜100% 以上」またはレイズ' }
+        ],
+        hands: [
+          { id: 'nuts_value', label: 'ツーペア以上 ／ 強いトップペア（キッカーJ+）' },
+          { id: 'mid_one_pair', label: '中くらいのワンペア（ミドルペア・弱トップペア）' },
+          { id: 'busted', label: '役なし（ドロー外れ・ハイカード）' }
+        ]
+      }
+    };
+
+    let navState = {
+      round: 'preflop',
+      situation: 'unopened',
+      hand: 'premium'
+    };
+
+    function setNavState(key, val) {
+      navState[key] = val;
+      if (key === 'round') {
+        navState.situation = NAV_CONFIG[val].situations[0].id;
+        navState.hand = NAV_CONFIG[val].hands[0].id;
+      }
+      renderNavigator();
+    }
+
+    function computeAdvice() {
+      const { round, situation, hand } = navState;
+
+      if (round === 'preflop') {
+        if (situation === 'opened_vs_3bet') {
+          if (hand === 'fourbet_premium') {
+            return { action: '再々レイズ（4ベット）', size: '相手の3ベットの 約2.2〜2.5倍（例：8BB→18〜20BB）', color: 'rose', reason: 'KK・AA・AKs・AKo は4ベットで主導権を取り返します。さらに相手からオールイン（5ベット）が返ってきても迷わずオールイン受けします。' };
+          }
+          if (hand === 'threebet_call' || hand === 'btn_call') {
+            return { action: 'コール（1回ついていく）', size: '相手の3ベットと同額をコール', color: 'sky', reason: 'QQ〜99 / AQs / AJs / KQs は1回コールしてフロップを見ます（相手が前の席UTG等からの3ベットなら QQ・JJ・AQs のみに絞り、特大12〜15BB以上なら QQ・JJ 以外はフォールド）。フロップ後は必ずチェックから入ります。' };
+          }
+          if (hand === 'premium') {
+            return { action: 'KK・AA・AKなら4ベット ／ JJならコール', size: '4ベット：約2.2〜2.5倍 ／ JJ：同額コール', color: 'amber', reason: 'KK・AA・AK は4ベット（5ベットもオールイン受け）、JJ はコール止めでフロップのオーバーカード有無を見て判断します。' };
+          }
+          return { action: '即フォールド（撤退）', size: '0 BB（最初の2.5BBは必要経費）', color: 'slate', reason: '88以下や AQo・AJo・KQo・ATs などは相手の AA・KK・QQ・AK にドミネイトされて大損します。オープンした手の約6〜7割はここで素直に降りるのが正解です。' };
+        }
+        if (situation === 'bb_limped') {
+          if (hand === 'fourbet_premium' || hand === 'premium' || hand === 'bb_limp_raise') {
+            return { action: 'アイソレート・レイズ（特例）', size: '3.5BB ＋ リンプ人数 × 1BB（1人なら 4.5BB）', color: 'emerald', reason: 'BBリンプ特例：88+/ATs+/KQs/AJo+/KQo の厳選ハンドのみ、不利な席（OOP）のため通常より+1BB大きめにレイズします（※再レイズされたらAA/KKの罠を警戒）。' };
+          }
+          return { action: 'チェック（タダ見・絶対フォールドしない）', size: '0 BB（チェック権行使）', color: 'sky', reason: 'BBリンプ特例：基準外や72oなどのゴミ手であってもチェックすればタダでフロップを見られます。フォールドは100%使わず、ツーペア以上や強ドローができたときだけ勝負します。' };
+        }
+        if (hand === 'trash') {
+          return { action: 'フォールド（降りる）', size: '0 BB（損失ゼロ）', color: 'slate', reason: '基準外の手札や「A＋弱数字オフスーツ」は参加するとキッカー負けで大損するため即捨てます。' };
+        }
+        if (situation === 'unopened') {
+          if (hand === 'fourbet_premium' || hand === 'threebet_call' || hand === 'premium' || hand === 'bb_limp_raise' || hand === 'in_range' || hand === 'btn_call') {
+            return { action: 'オープンレイズ', size: '2.5 BB（ライブ卓は 3BB）', color: 'emerald', reason: '誰も参加していないため、リンプせず必ずレイズで主導権を握って参加します。' };
+          }
+          return { action: 'フォールド', size: '0 BB', color: 'slate', reason: 'BB専用ディフェンスハンドは、自分からオープンレイズするには弱すぎます。' };
+        }
+        if (situation === 'limped') {
+          if (hand === 'fourbet_premium' || hand === 'threebet_call' || hand === 'premium' || hand === 'bb_limp_raise' || hand === 'in_range' || hand === 'btn_call') {
+            return { action: 'アイソレート・レイズ', size: '2.5BB ＋ リンプ人数 × 1BB', color: 'emerald', reason: 'リンプした相手を1対1に引きずり出すため、1人につき+1BB上乗せしてレイズします。' };
+          }
+          return { action: 'フォールド', size: '0 BB', color: 'slate', reason: 'ポジション基準外のハンドでは無理に参加せずフォールドします。' };
+        }
+        if (situation === 'vs_raise') {
+          if (hand === 'fourbet_premium' || hand === 'premium') {
+            return { action: '再レイズ（3ベット）', size: '後ろの席：約3倍 ／ 前の席：約3.5〜4倍', color: 'rose', reason: '超強力なハンド（JJ+ / AK）なので、強気に3ベットして主導権を奪い返します。' };
+          }
+          if (hand === 'btn_call' || hand === 'threebet_call') {
+            return { action: 'コール（自分がBTNかつ TT〜77/AQs/AJs/KQs のみ）', size: '相手のレイズと同額', color: 'sky', reason: '自分がBTNで TT〜77 / AQs / AJs / KQs のときのみコール可能です（QQ・JJなら3ベット、それ以外の席やSBは原則フォールド）。' };
+          }
+          return { action: 'フォールド', size: '0 BB', color: 'slate', reason: 'すでにレイズが入っている場面では、JJ+/AK とBTN限定コール範囲以外は一歩引いて降ります。' };
+        }
+        if (situation === 'bb_def') {
+          if (hand === 'fourbet_premium' || hand === 'premium') {
+            return { action: '再レイズ（3ベット）', size: '相手の約 3.5〜4 倍', color: 'rose', reason: 'BBはフロップ以降最初に行動するため、少し大きめ（約4倍）に3ベットします。' };
+          }
+          if (hand === 'bb_suited_pair' || hand === 'threebet_call' || hand === 'bb_limp_raise' || hand === 'in_range' || hand === 'btn_call') {
+            return { action: 'コール（BBディフェンス）', size: '差額をコール', color: 'emerald', reason: 'すでに1BB支払済みの割引オッズを活かし、広くコールしてフロップを見に行きます。' };
+          }
+        }
+      }
+
+      if (round === 'flop') {
+        if (situation === 'pfr_multi') {
+          if (hand === 'monster' || hand === 'top_or_draw') {
+            return { action: 'バリュー / セミブラフ ベット', size: 'ポットの 60〜75%', color: 'emerald', reason: '3人以上の多人数戦では、トップペア以上か強いドローがあるときだけ大きく打ちます。' };
+          }
+          return { action: 'チェック', size: '0（パス）', color: 'slate', reason: '多人数戦で役・強ドローがないときはブラフが通りにくいため即チェックします。' };
+        }
+        if (situation === 'pfr_hu_dry' || situation === 'pfr_hu_wet') {
+          const isDry = situation === 'pfr_hu_dry';
+          if (hand === 'monster' || hand === 'top_or_draw') {
+            return { action: '必ず CB（ベット）', size: isDry ? 'ポットの 33%（ドライ）' : 'ポットの 65%（ウェット）', color: 'emerald', reason: isDry ? 'バラバラの場なので安く33%打って弱い手にコールさせます。' : 'ドローが多い危険な場なので65%と大きく打って守ります。' };
+          }
+          if (hand === 'mid_pair') {
+            return { action: 'チェック（ポット管理）', size: '0（パス）', color: 'amber', reason: '中くらいのペアは打つと強い手にだけコールされるため、チェックでポットを小さく保ちます。' };
+          }
+          if (hand === 'air_ak' || (hand === 'air' && isDry)) {
+            return { action: 'ブラフ CB', size: 'ポットの 33%', color: 'sky', reason: '1対1で場にA/Kがあるかドライボードなら、相手も外れていることが多く33%のブラフCBが有効です。' };
+          }
+          return { action: 'チェック（諦める）', size: '0（パス）', color: 'slate', reason: '低い数字が連続したウェットボードで外れたときは、相手側に有利な場なので無理せずチェックします。' };
+        }
+        if (situation === 'caller_vs_cb') {
+          if (hand === 'monster') {
+            return { action: 'チェックレイズで反撃！', size: '相手のCBの 約3倍', color: 'rose', reason: 'ツーペア以上や最強ドローは、相手のCBにレイズを返して一気にポットを膨らませます。' };
+          }
+          if (hand === 'top_or_draw' || hand === 'mid_pair') {
+            return { action: 'コール', size: '相手のベットと同額', color: 'emerald', reason: '十分なペアやアウツ（8〜9枚）があるためコールしてターンを見ます（特大ベット時はオッズ注意）。' };
+          }
+          return { action: '即フォールド', size: '0', color: 'slate', reason: 'コール側でボトムペアや完全な外れのときは、未練を残さず即フォールドします。' };
+        }
+        if (situation === 'pfr_vs_donk') {
+          if (hand === 'monster') {
+            return { action: 'レイズで反撃！（相手の約3倍）', size: '相手ベットの 約3倍', color: 'rose', reason: 'プリフロップでレイズした主導権側に対して相手が弱いペアやドローで打っているなら絶好の稼ぎ時。レイズで主導権を取り返してポットを膨らませます。' };
+          }
+          if (hand === 'top_or_draw' || hand === 'mid_pair') {
+            return { action: 'コール（1回様子見）', size: '相手のベットと同額', color: 'emerald', reason: 'レイズすると相手の弱い手を降ろして強い手だけを残すため、コールしてターンを見ます。' };
+          }
+          if (hand === 'air_ak') {
+            return { action: 'コール（安い探り打ちなら1回様子見）', size: 'ポット33%以下の時のみ同額コール', color: 'amber', reason: 'Aハイは相手がポット33%以下の安いベット時のみ1回コールし、それ以上のサイズならフォールドします。' };
+          }
+          return { action: '即フォールド', size: '0', color: 'slate', reason: '相手が先に打ってきた時点でブラフは通りにくいため、ボトムペアやガットショット、完全な外れは未練を残さず降ります。' };
+        }
+        if (situation === 'pfr_vs_donk_big') {
+          if (hand === 'monster') {
+            return { action: 'コール（またはオールインで勝負）', size: '相手額に合わせる（ツーペア以上）', color: 'rose', reason: '特大ドンクベットに対しては、ツーペア以上の超強力な役で堂々と勝負します（強いトップペアは慎重に対応）。' };
+          }
+          return { action: '慎重にコール（様子見）または堅い相手ならフォールド', size: '無理せず被害を抑える', color: 'amber', reason: '特大ベットに対してワンペアやドローは無理に突っ込まず、いったんコールで様子を見るか、相手が堅いタイプならフォールドして被害を抑えます。' };
+        }
+      }
+
+      if (round === 'turn') {
+        if (situation === 'turn_raised') {
+          if (hand === 'two_pair_plus') {
+            return { action: 'コール（または再レイズ検討）', size: '相手額に合わせる', color: 'amber', reason: 'ツーペア以上なら戦えますが、フラッシュやストレート完成ボードには注意してください。' };
+          }
+          return { action: '即フォールド（撤退！）', size: '0', color: 'rose', reason: 'ターンでのレイズは9割以上が「ツーペア以上の本物の役」です。トップペアでも未練を断ち切って降ります。' };
+        }
+        if (situation === 'turn_scare') {
+          if (hand === 'two_pair_plus') {
+            return { action: '慎重にベット or チェック', size: 'ポット 50% 前後', color: 'amber', reason: '自分の役が完成していればバリュー、完成していなければスケアカードを警戒して慎重に動きます。' };
+          }
+          return { action: 'チェック（ブレーキ）', size: '0', color: 'slate', reason: '同マーク3枚目や4枚連番が落ちたときは、ワンペアは無理なベットを止めてチェックに回ります。' };
+        }
+        if (situation === 'turn_ip') {
+          if (hand === 'two_pair_plus' || hand === 'strong_tp_draw') {
+            return { action: 'ダブルバレル（続けてベット）', size: 'ポットの 60〜75%', color: 'emerald', reason: '強い役で利益を伸ばし、強いドローはセミブラフとして2発目を打ちます。' };
+          }
+          if (hand === 'air_ak_drop') {
+            return { action: 'ブラフベット（1回限定）', size: 'ポットの 65%', color: 'sky', reason: '場にAやKが落ちた絶好のブラフカードなので、65%を1回だけ打って降ろしに行きます。' };
+          }
+          return { action: 'チェック', size: '0', color: 'slate', reason: '弱いキッカーのトップペアや中ペア、完全な外れはターンでは打たずにチェックします。' };
+        }
+      }
+
+      if (round === 'river') {
+        if (situation === 'river_checked') {
+          if (hand === 'nuts_value') {
+            return { action: 'バリューベット', size: 'ポットの 50〜70%', color: 'emerald', reason: '相手のワンペアにコールしてもらえるサイズで最後の利益を確定させます。' };
+          }
+          return { action: 'チェック（ショーダウンへ）', size: '0', color: 'slate', reason: '中くらいのワンペアは自分から打たずチェックで勝ちを拾い、役なしはギブアップします。' };
+        }
+        if (situation === 'river_bet_small') {
+          if (hand === 'nuts_value') {
+            return { action: 'レイズ（強い役なら）or コール', size: '相手の 2.5〜3倍', color: 'emerald', reason: 'ツーペア以上の強い役ならレイズで最大限のバリューを狙います。' };
+          }
+          if (hand === 'mid_one_pair') {
+            return { action: '1回だけコール（ブラフキャッチ）', size: '相手のベットと同額', color: 'amber', reason: 'ポット50%以下の安いベットなら、相手のドロー外れブラフを警戒して1回コールします。' };
+          }
+          return { action: 'フォールド', size: '0', color: 'slate', reason: 'ハイカードでは勝てないため素直にフォールドします。' };
+        }
+        if (situation === 'river_bet_big') {
+          if (hand === 'nuts_value') {
+            return { action: 'コール（セット以上ならオールイン検討）', size: '相手額に合わせる', color: 'amber', reason: '相手の特大ベット・レイズは本物の可能性が高いため、トップペアは警戒しつつ強い役で受け止めます。' };
+          }
+          return { action: '即フォールド！', size: '0', color: 'rose', reason: 'リバーでのポット75〜100%以上の特大ベットやレイズに対して、ワンペア以下はすべてフォールドが鉄則です。' };
+        }
+      }
+
+      return { action: 'チェック / フォールド', size: '-', color: 'slate', reason: '安全策をとります。' };
+    }
+
+    function renderNavigator() {
+      document.querySelectorAll('.nav-opt-round').forEach(btn => {
+        if (btn.dataset.val === navState.round) {
+          btn.className = 'nav-opt-round py-2.5 px-2 rounded-xl font-extrabold text-xs border bg-emerald-600 text-white border-emerald-400 shadow';
+        } else {
+          btn.className = 'nav-opt-round py-2.5 px-2 rounded-xl font-bold text-xs border bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500';
+        }
+      });
+
+      const sitGroup = document.getElementById('nav-situation-group');
+      if (!sitGroup) return;
+      sitGroup.innerHTML = NAV_CONFIG[navState.round].situations.map(s => {
+        const active = s.id === navState.situation;
+        const cls = active
+          ? 'p-3 rounded-xl text-left text-xs font-bold border bg-amber-500/20 text-amber-200 border-amber-400'
+          : 'p-3 rounded-xl text-left text-xs font-medium border bg-slate-900/90 text-slate-300 border-slate-700 hover:border-slate-500';
+        return `<button onclick="setNavState('situation', '${s.id}')" class="${cls}">${s.label}</button>`;
+      }).join('');
+
+      const handGroup = document.getElementById('nav-hand-group');
+      handGroup.innerHTML = NAV_CONFIG[navState.round].hands.map(h => {
+        const active = h.id === navState.hand;
+        const cls = active
+          ? 'p-3 rounded-xl text-left text-xs font-bold border bg-sky-500/20 text-sky-200 border-sky-400'
+          : 'p-3 rounded-xl text-left text-xs font-medium border bg-slate-900/90 text-slate-300 border-slate-700 hover:border-slate-500';
+        return `<button onclick="setNavState('hand', '${h.id}')" class="${cls}">${h.label}</button>`;
+      }).join('');
+
+      const res = computeAdvice();
+      const colorMap = {
+        emerald: { badge: 'bg-emerald-500 text-slate-950', text: 'text-emerald-400', border: 'border-emerald-500/60' },
+        rose: { badge: 'bg-rose-500 text-white', text: 'text-rose-400', border: 'border-rose-500/60' },
+        amber: { badge: 'bg-amber-400 text-slate-950', text: 'text-amber-300', border: 'border-amber-500/60' },
+        sky: { badge: 'bg-sky-400 text-slate-950', text: 'text-sky-300', border: 'border-sky-500/60' },
+        slate: { badge: 'bg-slate-600 text-white', text: 'text-slate-300', border: 'border-slate-600' }
+      };
+      const c = colorMap[res.color] || colorMap.emerald;
+
+      const box = document.getElementById('nav-result-box');
+      box.className = `h-full rounded-2xl p-6 bg-slate-950/90 border-2 ${c.border} flex flex-col justify-between shadow-xl`;
+      box.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">推奨アクション診断</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${c.badge}">判定完了</span>
+          </div>
+          <div class="text-2xl sm:text-3xl font-black ${c.text} tracking-tight mb-3">
+            ${res.action}
+          </div>
+          <div class="inline-block px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-amber-300 mb-4">
+            💰 目安サイズ：${res.size}
+          </div>
+        </div>
+        <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800">
+          <div class="text-[11px] font-bold text-slate-400 mb-1">判断の根拠（単純ルール）</div>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${res.reason}</p>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 4. 実践ドリル（6-MAX ビジュアルテーブル演習・全8問）
+    // =========================================================
+    const DRILL_SCENARIOS = [
+      {
+        id: 1,
+        shortTitle: '王道バリュー',
+        title: '第1問：トップペア・トップキッカーの王道バリュー',
+        heroPos: 'CO',
+        dealerPos: 'BTN',
+        heroCards: ['A♠', 'K♦'],
+        handDesc: 'AKオフスーツ（プレミアムハンド）',
+        steps: [
+          {
+            street: 'PREFLOP',
+            streetJp: 'プリフロップ',
+            pot: '1.5 BB',
+            heroStack: '100 BB',
+            board: [],
+            texture: 'プリフロップ（未オープン）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '100BB', action: 'あなたの番', isHero: true },
+              BTN: { stack: '100BB', action: '待機中' },
+              SB:  { stack: '99.5BB', action: 'SB 0.5BB' },
+              BB:  { stack: '99BB', action: 'BB 1BB' }
+            },
+            situation: 'あなたは後ろの席（CO）で A♠ K♦ を配られました。前のUTGとHJはフォールドしています。最初のアクションはどうしますか？',
+            ruleTag: 'プリフロップ：オープンレイズ基準',
+            options: [
+              { id: 'a', label: 'レイズ（2.5 BB）', sub: '主導権を握って参加', correct: true },
+              { id: 'b', label: 'コール（1 BB リンプ）', sub: '様子見で参加', correct: false },
+              { id: 'c', label: 'フォールド', sub: '降りる', correct: false }
+            ],
+            explanation: '後ろの席（CO）のオープン基準（AQo以上）を余裕でクリアする超強力ハンドです。鉄則通りリンプせず 2.5BB でオープンレイズします。'
+          },
+          {
+            street: 'FLOP',
+            streetJp: 'フロップ（3枚目まで）',
+            pot: '5.5 BB',
+            heroStack: '97.5 BB',
+            board: ['K♥', '7♣', '2♦'],
+            texture: 'ドライボード（バラバラ・Kハイ）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '97.5BB', action: 'あなたの番', isHero: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '97.5BB', action: 'Check', bet: true }
+            },
+            situation: 'BBだけがコールして1対1になりました。フロップは K♥ 7♣ 2♦ と開き、BBはチェックしました。あなたのアクションとサイズは？',
+            ruleTag: 'フロップ：レイズ側CB＆ドライボード33%',
+            options: [
+              { id: 'a', label: 'ベット（ポット 33% / 約 1.8 BB）', sub: 'ドライボードの安いCB', correct: true },
+              { id: 'b', label: 'ベット（ポット 75% / 約 4.1 BB）', sub: '大きく打つ', correct: false },
+              { id: 'c', label: 'チェック', sub: '罠を張る', correct: false }
+            ],
+            explanation: 'トップペア＋トップキッカー完成！場の3枚はマークも数字もバラバラな「ドライボード」なので、弱いKや中ペアにコールしてもらいやすい ポット33% のCBが正解です。'
+          },
+          {
+            street: 'TURN',
+            streetJp: 'ターン（4枚目）',
+            pot: '9.1 BB',
+            heroStack: '95.7 BB',
+            board: ['K♥', '7♣', '2♦', '9♠'],
+            texture: '安全なラグカード（フラッシュ・連番なし）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '95.7BB', action: 'あなたの番', isHero: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '95.7BB', action: 'Check', bet: true }
+            },
+            situation: 'BBがコールし、ターンに 9♠ が落ちました。BBは再びチェックしています。どう動きますか？',
+            ruleTag: 'ターン：ダブルバレル3分類（強いトップペア）',
+            options: [
+              { id: 'a', label: 'ダブルバレル（ポット 65% / 約 6 BB）', sub: '強い役で利益を伸ばす', correct: true },
+              { id: 'b', label: 'チェック', sub: 'ポットを抑える', correct: false },
+              { id: 'c', label: 'オールイン（95.7 BB）', sub: '全額勝負', correct: false }
+            ],
+            explanation: 'ターン3分類の「① 強い役（強いトップペア：キッカーJ以上）」に該当します。フラッシュも完成していないため、ポット60〜75%のダブルバレルでしっかり利益を伸ばします。'
+          },
+          {
+            street: 'RIVER',
+            streetJp: 'リバー（5枚目・最終決戦）',
+            pot: '21.1 BB',
+            heroStack: '89.7 BB',
+            board: ['K♥', '7♣', '2♦', '9♠', '4♣'],
+            texture: 'ドロー外れの安全なリバー',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '89.7BB', action: 'あなたの番', isHero: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '89.7BB', action: 'Check', bet: true }
+            },
+            situation: 'BBがコールし、リバーは 4♣ が落ちました。BBはチェック。最後のアクションはどうしますか？',
+            ruleTag: 'リバー：最終決戦3択（バリューベット）',
+            options: [
+              { id: 'a', label: 'バリューベット（ポット 60% / 約 12.6 BB）', sub: '相手の弱いKや9からバリュー獲得', correct: true },
+              { id: 'b', label: 'チェック', sub: '安全にショーダウン', correct: false },
+              { id: 'c', label: 'ミニマムベット（1 BB）', sub: '極小ベット', correct: false }
+            ],
+            explanation: 'リバー3択の「① ツーペア以上・強いトップペア（バリュー）」です。ドローもすべて外れた安全な場なので、ポット50〜70%を打って相手の弱いKや中ペアから最後の利益を回収します！'
+          }
+        ]
+      },
+      {
+        id: 2,
+        shortTitle: 'ポット管理',
+        title: '第2問：オーバーカード出現時のポットコントロール',
+        heroPos: 'HJ',
+        dealerPos: 'BTN',
+        heroCards: ['T♠', 'T♦'],
+        handDesc: 'ポケットテン（ミドル〜ハイペア）',
+        steps: [
+          {
+            street: 'PREFLOP',
+            streetJp: 'プリフロップ',
+            pot: '1.5 BB',
+            heroStack: '100 BB',
+            board: [],
+            texture: 'プリフロップ（真ん中の席）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'あなたの番', isHero: true },
+              CO:  { stack: '100BB', action: '待機中' },
+              BTN: { stack: '100BB', action: '待機中' },
+              SB:  { stack: '99.5BB', action: 'SB 0.5BB' },
+              BB:  { stack: '99BB', action: 'BB 1BB' }
+            },
+            situation: 'あなたは真ん中の席（HJ）で T♠ T♦ を持っています。前のUTGはフォールド。どうしますか？',
+            ruleTag: 'プリフロップ：ペアの階段（真ん中は55以上）',
+            options: [
+              { id: 'a', label: 'オープンレイズ（2.5 BB）', sub: '基準クリアで参加', correct: true },
+              { id: 'b', label: 'コール（1 BB）', sub: 'セット狙いでリンプ', correct: false },
+              { id: 'c', label: 'フォールド', sub: '降りる', correct: false }
+            ],
+            explanation: '真ん中の席（MP/HJ）のペア基準は「55以上」です。TTは十分強いので、リンプせず必ず 2.5BB でオープンレイズします。'
+          },
+          {
+            street: 'FLOP',
+            streetJp: 'フロップ',
+            pot: '6.5 BB',
+            heroStack: '97.5 BB',
+            board: ['Q♣', '8♥', '3♦'],
+            texture: 'オーバーカード「Q」出現ボード',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '97.5BB', action: 'あなたの番', isHero: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '97.5BB', action: 'Call 2.5BB' },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '99BB', action: 'Fold', folded: true }
+            },
+            situation: 'BTNがコールして1対1になりました。フロップに Q♣ 8♥ 3♦ と開き、あなたの番（先手）です。どうしますか？',
+            ruleTag: 'フロップ：1対1の3分類（ミドルペア・オーバーカード出現）',
+            options: [
+              { id: 'a', label: 'チェック', sub: 'ポットを小さく保つ', correct: true },
+              { id: 'b', label: 'ベット（ポット 65% / 約 4.2 BB）', sub: '強く打つ', correct: false },
+              { id: 'c', label: 'フォールド', sub: 'Qが出たので降りる', correct: false }
+            ],
+            explanation: '場にオーバーカードの「Q」が出たため、TTはミドルペア相当です。フロップ3分類②の「ミドルペア・オーバーカードなしポケットはチェック」に従い、ポットを大きくせずチェックで回します。'
+          },
+          {
+            street: 'TURN',
+            streetJp: 'ターン',
+            pot: '6.5 BB',
+            heroStack: '97.5 BB',
+            board: ['Q♣', '8♥', '3♦', '5♠'],
+            texture: '変化の少ないボード（BTNもフロップチェック）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '97.5BB', action: 'あなたの番', isHero: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '97.5BB', action: 'Check (Flop)' },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '99BB', action: 'Fold', folded: true }
+            },
+            situation: 'フロップはBTNもチェックで回りました。ターンに 5♠ が落ち、再びあなたの番です。どうしますか？',
+            ruleTag: 'ターン：3分類②（中くらいの役はチェック）',
+            options: [
+              { id: 'a', label: 'チェック', sub: '引き続きショーダウンを目指す', correct: true },
+              { id: 'b', label: 'ベット（ポット 65% / 約 4.2 BB）', sub: '自分から打つ', correct: false },
+              { id: 'c', label: 'ベット（ポット 100% / 6.5 BB）', sub: '大きく降ろしに行く', correct: false }
+            ],
+            explanation: '中くらいの役（ミドルペア相当）は、自分から打つと「Qのワンペア」にだけコールされ、それ以下の手には降りられて損をします。ターンもチェックで抑えます。'
+          },
+          {
+            street: 'RIVER',
+            streetJp: 'リバー',
+            pot: '6.5 BB',
+            heroStack: '97.5 BB',
+            board: ['Q♣', '8♥', '3♦', '5♠', '2♣'],
+            texture: '安全なリバー（BTNもターンチェック）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '97.5BB', action: 'あなたの番', isHero: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '97.5BB', action: 'Check (Turn)' },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '99BB', action: 'Fold', folded: true }
+            },
+            situation: 'ターンも互いにチェックし、リバーは 2♣ が落ちました。最後のアクションはどうしますか？',
+            ruleTag: 'リバー：3択②（中くらいのワンペアはチェック）',
+            options: [
+              { id: 'a', label: 'チェック（ショーダウンへ）', sub: '自分からは打たず勝ちを拾う', correct: true },
+              { id: 'b', label: 'ベット（ポット 70% / 約 4.5 BB）', sub: 'バリューを狙う', correct: false },
+              { id: 'c', label: 'オールイン', sub: 'ブラフで降ろす', correct: false }
+            ],
+            explanation: 'リバー3択②の鉄則通り、中くらいのワンペアは自分から絶対に打たず「チェック」します。これで相手の8のペアやAハイに最小リスクで勝てます（もし相手が50%以下で打ってきたら1回コールします）。'
+          }
+        ]
+      },
+      {
+        id: 3,
+        shortTitle: '強ドローと撤退',
+        title: '第3問：強いドロー（フラッシュ待ち）の攻めとリバーギブアップ',
+        heroPos: 'BTN',
+        dealerPos: 'BTN',
+        heroCards: ['A♥', '9♥'],
+        handDesc: 'A9スーテッド（後ろの席の攻撃ハンド）',
+        steps: [
+          {
+            street: 'PREFLOP',
+            streetJp: 'プリフロップ',
+            pot: '1.5 BB',
+            heroStack: '100 BB',
+            board: [],
+            texture: 'プリフロップ（最強の席 BTN）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '100BB', action: 'あなたの番', isHero: true },
+              SB:  { stack: '99.5BB', action: 'SB 0.5BB' },
+              BB:  { stack: '99BB', action: 'BB 1BB' }
+            },
+            situation: 'あなたは最も有利なBTNで A♥ 9♥ を配られました。前の全員がフォールド。アクションは？',
+            ruleTag: 'プリフロップ：後ろの席基準（A2s〜AKs全参加）',
+            options: [
+              { id: 'a', label: 'オープンレイズ（2.5 BB）', sub: '積極的にスチール＆参加', correct: true },
+              { id: 'b', label: 'フォールド', sub: 'キッカーが9なので降りる', correct: false },
+              { id: 'c', label: 'コール（1 BB）', sub: 'リンプイン', correct: false }
+            ],
+            explanation: '後ろの席（BTN）では A2s〜AKs のスーテッドはすべて参加基準内です。堂々と 2.5BB でオープンレイズします。'
+          },
+          {
+            street: 'FLOP',
+            streetJp: 'フロップ',
+            pot: '5.5 BB',
+            heroStack: '97.5 BB',
+            board: ['J♥', '8♥', '4♣'],
+            texture: 'ウェットボード（ハート2枚＋連続数字）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '97.5BB', action: 'あなたの番', isHero: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '97.5BB', action: 'Check', bet: true }
+            },
+            situation: 'BBがコールして1対1。フロップは J♥ 8♥ 4♣ で、あなたに「ナッツフラッシュ待ち＋オーバーカードA」ができました。BBはチェック。どうしますか？',
+            ruleTag: 'フロップ：強ドローのウェットボード65%CB',
+            options: [
+              { id: 'a', label: 'ベット（ポット 65% / 約 3.6 BB）', sub: 'ウェットボードなので大きくセミブラフ', correct: true },
+              { id: 'b', label: 'ベット（ポット 33% / 約 1.8 BB）', sub: '安く打つ', correct: false },
+              { id: 'c', label: 'チェック', sub: 'タダでカードを引く', correct: false }
+            ],
+            explanation: '強いドロー（フラッシュ待ち9枚＋Aの3枚＝計12枚のアウツ）があり、場も連続・同柄多めの「ウェットボード」なので、ルール③に従い ポット65% で強気にセミブラフを打ちます。'
+          },
+          {
+            street: 'TURN',
+            streetJp: 'ターン',
+            pot: '12.7 BB',
+            heroStack: '93.9 BB',
+            board: ['J♥', '8♥', '4♣', '2♠'],
+            texture: 'フラッシュドロー継続（残り1枚）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '93.9BB', action: 'あなたの番', isHero: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '93.9BB', action: 'Check', bet: true }
+            },
+            situation: 'BBがコールし、ターンに 2♠ が落ちました。まだ役はできていませんが、フラッシュ待ち＋Aのオーバーカードがあります。BBはチェック。どうしますか？',
+            ruleTag: 'ターン：ダブルバレル3分類①（強いドローは継続）',
+            options: [
+              { id: 'a', label: 'ダブルバレル（ポット 65% / 約 8.2 BB）', sub: '強いドローなので2発目も攻める', correct: true },
+              { id: 'b', label: 'チェック', sub: '外れたので止める', correct: false },
+              { id: 'c', label: 'オールイン（93.9 BB）', sub: '全額賭ける', correct: false }
+            ],
+            explanation: 'ターン3分類①の「強いドロー（フラッシュ待ち・両面ストレート待ち）は ポット60〜75% で続けてベット」を適用します。相手を降ろしても勝ち、引いても勝ちの強力なセミブラフです。'
+          },
+          {
+            street: 'RIVER',
+            streetJp: 'リバー',
+            pot: '29.1 BB',
+            heroStack: '85.7 BB',
+            board: ['J♥', '8♥', '4♣', '2♠', 'K♦'],
+            texture: 'フラッシュ外れ（ハイカードAのみ）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '85.7BB', action: 'あなたの番', isHero: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '85.7BB', action: 'Check', bet: true }
+            },
+            situation: 'BBがターンもコールし、リバーに K♦ が落ちてフラッシュは外れました（役なし・Aハイ）。BBはチェックしています。どうしますか？',
+            ruleTag: 'リバー：3択③（役なし・ドロー外れはギブアップ）',
+            options: [
+              { id: 'a', label: 'チェック（ギブアップ）', sub: '無理な3発目ブラフは打たず諦める', correct: true },
+              { id: 'b', label: 'ブラフベット（ポット 75% / 約 22 BB）', sub: 'Kが落ちたのでブラフ', correct: false },
+              { id: 'c', label: 'オールイン（85.7 BB）', sub: '全力ブラフ', correct: false }
+            ],
+            explanation: 'リバー3択③の鉄則：「すでに2回コールしている相手をリバーで降ろすのは難しいため、ドロー外れ・役なしは原則チェック（ギブアップ）」。ここで無理にブラフを打たないことが収支を守る秘訣です！'
+          }
+        ]
+      },
+      {
+        id: 4,
+        shortTitle: 'BBチェックレイズ',
+        title: '第4問：BBディフェンスからのセット完成＆チェックレイズ反撃',
+        heroPos: 'BB',
+        dealerPos: 'BTN',
+        heroCards: ['6♠', '6♦'],
+        handDesc: 'ポケットシックス（BBディフェンス）',
+        steps: [
+          {
+            street: 'PREFLOP',
+            streetJp: 'プリフロップ',
+            pot: '4.0 BB',
+            heroStack: '99 BB',
+            board: [],
+            texture: 'COの2.5BBオープンに対するBB守り',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '97.5BB', action: 'Raise 2.5BB', bet: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '99BB', action: 'あなたの番', isHero: true }
+            },
+            situation: 'COが 2.5BB にオープンレイズし、BTNとSBはフォールド。BBのあなたは 6♠ 6♦ を持っています。どうしますか？',
+            ruleTag: 'BB専用ディフェンス基準（ペア22〜TTは全コール）',
+            options: [
+              { id: 'a', label: 'コール（差額 1.5 BB）', sub: '割引オッズでセットを狙う', correct: true },
+              { id: 'b', label: '再レイズ（3ベット 9 BB）', sub: '3ベットする', correct: false },
+              { id: 'c', label: 'フォールド', sub: '降りる', correct: false }
+            ],
+            explanation: 'BBディフェンス基準表の通り、標準レイズ（2.5BB）に対してポケットペア（22〜TT）はすべてコールで守ります。'
+          },
+          {
+            street: 'FLOP',
+            streetJp: 'フロップ',
+            pot: '7.3 BB',
+            heroStack: '97.5 BB',
+            board: ['A♦', '9♥', '6♣'],
+            texture: 'セット（スリーカード）完成！相手CB飛来',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '95.7BB', action: 'CB 1.8BB (33%)', bet: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '97.5BB', action: 'あなたの番', isHero: true }
+            },
+            situation: 'フロップは A♦ 9♥ 6♣ で6のスリーカード（セット）が完成！あなたはルール通りまずチェックし、COがポット33%（1.8BB）のCBを打ってきました。どうしますか？',
+            ruleTag: 'フロップ：コール側ルール②（ツーペア以上はチェックレイズ）',
+            options: [
+              { id: 'a', label: 'チェックレイズ（約3倍 / 約 5.5 BB）', sub: '超強力な役で一気に反撃！', correct: true },
+              { id: 'b', label: 'コール（1.8 BB）', sub: 'スロープレイで隠す', correct: false },
+              { id: 'c', label: 'フォールド', sub: 'Aがあるので降りる', correct: false }
+            ],
+            explanation: 'コール側ルール②の「1. ツーペア以上はチェックレイズ（相手の約3倍）で反撃」そのものです！場にAがあるため相手がAxを持っていれば喜んでコールしてくれます。'
+          },
+          {
+            street: 'TURN',
+            streetJp: 'ターン',
+            pot: '16.5 BB',
+            heroStack: '92.0 BB',
+            board: ['A♦', '9♥', '6♣', '3♠'],
+            texture: '安全なラグカード（3♠）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '92.0BB', action: 'Call 5.5BB' },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '92.0BB', action: 'あなたの番', isHero: true }
+            },
+            situation: 'COがチェックレイズにコールしました（相手も強いAなどを持っている可能性大）。ターンに 3♠ が落ち、あなたの番です。どうしますか？',
+            ruleTag: 'ターン：3分類①（ツーペア以上は60〜75%ベット）',
+            options: [
+              { id: 'a', label: 'ベット（ポット 65% / 約 10.7 BB）', sub: '大きく打ってポットを膨らませる', correct: true },
+              { id: 'b', label: 'チェック', sub: '相手が打つのを待つ', correct: false },
+              { id: 'c', label: 'ベット（ポット 20% / 約 3.3 BB）', sub: '安く打つ', correct: false }
+            ],
+            explanation: 'ツーペア以上（セット）の超強力な役が完成しており、フラッシュもストレートもありません。ターン3分類①に従い ポット60〜75% を打って大きく稼ぎます。'
+          },
+          {
+            street: 'RIVER',
+            streetJp: 'リバー',
+            pot: '37.9 BB',
+            heroStack: '81.3 BB',
+            board: ['A♦', '9♥', '6♣', '3♠', 'K♥'],
+            texture: 'AKツーペアに刺さる絶好のK♥',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '81.3BB', action: 'Call 10.7BB' },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '81.3BB', action: 'あなたの番', isHero: true }
+            },
+            situation: 'COがターンもコールし、リバーに K♥ が落ちました。フラッシュもストレートも完成していません。最後のアクションは？',
+            ruleTag: 'リバー：3択①（ツーペア以上は50〜70%バリュー）',
+            options: [
+              { id: 'a', label: 'バリューベット（ポット 65% / 約 24.6 BB）', sub: '相手のAxやAKから最大限の利益獲得', correct: true },
+              { id: 'b', label: 'チェック', sub: 'Kが怖いのでチェック', correct: false },
+              { id: 'c', label: 'フォールド', sub: '降りる', correct: false }
+            ],
+            explanation: '相手はあなたのチェックレイズとターンベットに2回コールしているため、強いA（AKやAQなど）を持っている可能性が非常に高いです。リバーも ポット50〜70% をしっかり打ち切ります！'
+          }
+        ]
+      },
+      {
+        id: 5,
+        shortTitle: 'ターンレイズ撤退',
+        title: '第5問：ターンのレイズに対するワンペア即撤退',
+        heroPos: 'HJ',
+        dealerPos: 'BTN',
+        heroCards: ['K♠', 'Q♠'],
+        handDesc: 'KQスーテッド（真ん中の席の主力ハンド）',
+        steps: [
+          {
+            street: 'PREFLOP',
+            streetJp: 'プリフロップ',
+            pot: '1.5 BB',
+            heroStack: '100 BB',
+            board: [],
+            texture: 'プリフロップ（真ん中の席 HJ）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'あなたの番', isHero: true },
+              CO:  { stack: '100BB', action: '待機中' },
+              BTN: { stack: '100BB', action: '待機中' },
+              SB:  { stack: '99.5BB', action: 'SB 0.5BB' },
+              BB:  { stack: '99BB', action: 'BB 1BB' }
+            },
+            situation: 'あなたは真ん中の席（HJ）で K♠ Q♠ を配られました。UTGはフォールド。どうしますか？',
+            ruleTag: 'プリフロップ：真ん中の席基準（KTs以上）',
+            options: [
+              { id: 'a', label: 'オープンレイズ（2.5 BB）', sub: '基準クリアでレイズ参加', correct: true },
+              { id: 'b', label: 'コール（1 BB）', sub: 'リンプする', correct: false },
+              { id: 'c', label: 'フォールド', sub: '降りる', correct: false }
+            ],
+            explanation: '真ん中の席（MP/HJ）のスーテッド基準は「KTs以上」なので、KQsは文句なしのオープンレイズ（2.5BB）です。'
+          },
+          {
+            street: 'FLOP',
+            streetJp: 'フロップ',
+            pot: '5.5 BB',
+            heroStack: '97.5 BB',
+            board: ['K♦', '8♣', '3♥'],
+            texture: 'ドライボード（トップペア＋強キッカーQ）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '97.5BB', action: 'あなたの番', isHero: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '97.5BB', action: 'Check', bet: true }
+            },
+            situation: 'BBがコールして1対1。フロップは K♦ 8♣ 3♥ でトップペア完成、BBはチェックしました。あなたのアクションとサイズは？',
+            ruleTag: 'フロップ：ドライボード33%CB',
+            options: [
+              { id: 'a', label: 'ベット（ポット 33% / 約 1.8 BB）', sub: 'ドライボードなので33%CB', correct: true },
+              { id: 'b', label: 'ベット（ポット 75% / 約 4.1 BB）', sub: '大きく打つ', correct: false },
+              { id: 'c', label: 'チェック', sub: '様子見する', correct: false }
+            ],
+            explanation: 'バラバラのドライボード（K-8-3）で強いトップペアが完成しているため、ポット33%のCBを打ちます。'
+          },
+          {
+            street: 'TURN',
+            streetJp: 'ターン（レイズ飛来！）',
+            pot: '33.1 BB',
+            heroStack: '89.7 BB',
+            board: ['K♦', '8♣', '3♥', '9♥'],
+            texture: 'ダブルバレルに対してBBから3倍レイズ飛来！',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '89.7BB', action: 'あなたの番', isHero: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '77.7BB', action: 'Raise 18BB (3x)', bet: true }
+            },
+            situation: 'ターンに 9♥ が落ち、BBのチェックに対してあなたがポット65%（6BB）のダブルバレルを打ったところ、BBから約3倍（18BB）のレイズが返ってきました！どうしますか？',
+            ruleTag: 'ターン＆リバー ルール③：レイズへの即撤退基準',
+            options: [
+              { id: 'a', label: '即フォールド（撤退！）', sub: 'ワンペアは未練を残さず降りる', correct: true },
+              { id: 'b', label: 'コール（12 BB 追加入金）', sub: 'トップペアなのでついていく', correct: false },
+              { id: 'c', label: '再レイズ（オールイン）', sub: '強気で押し返す', correct: false }
+            ],
+            explanation: 'ルール③の最重要鉄則：「ターン・リバーでのレイズは9割以上が『ツーペア以上の本物の強い役（88, 33, K9, K8など）』。ワンペア（トップペア含む）は未練を残さず即フォールドする」。ここで被害を最小限に食い止められるかが勝敗を分けます！',
+            endsHandOnCorrect: true
+          }
+        ]
+      },
+      {
+        id: 6,
+        shortTitle: 'ドンクベット対応',
+        title: '第6問：フロップで相手から先にベット（ドンクベット）された！',
+        heroPos: 'CO',
+        dealerPos: 'BTN',
+        heroCards: ['A♣', 'Q♣'],
+        handDesc: 'AQスーテッド（強いトップペア候補）',
+        steps: [
+          {
+            street: 'PREFLOP',
+            streetJp: 'プリフロップ',
+            pot: '1.5 BB',
+            heroStack: '100 BB',
+            board: [],
+            texture: 'プリフロップ（後ろの席 CO）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '100BB', action: 'あなたの番', isHero: true },
+              BTN: { stack: '100BB', action: '待機中' },
+              SB:  { stack: '99.5BB', action: 'SB 0.5BB' },
+              BB:  { stack: '99BB', action: 'BB 1BB' }
+            },
+            situation: 'あなたはCOで A♣ Q♣ を持っています。前の2人はフォールド。どうしますか？',
+            ruleTag: 'プリフロップ：オープンレイズ基準',
+            options: [
+              { id: 'a', label: 'オープンレイズ（2.5 BB）', sub: 'レイズで主導権を握る', correct: true },
+              { id: 'b', label: 'コール（1 BB）', sub: 'リンプする', correct: false },
+              { id: 'c', label: 'フォールド', sub: '降りる', correct: false }
+            ],
+            explanation: 'AQsは全ポジションで参加できる強力なハンドです。2.5BBでオープンレイズします。'
+          },
+          {
+            street: 'FLOP',
+            streetJp: 'フロップ（ドンクベット飛来！）',
+            pot: '7.7 BB',
+            heroStack: '97.5 BB',
+            board: ['Q♦', '7♠', '4♥'],
+            texture: '強いトップペア完成！BBから先に40%ドンクベット',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '97.5BB', action: 'あなたの番', isHero: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '95.3BB', action: 'Donk Bet 2.2BB', bet: true }
+            },
+            situation: 'BBがコールして1対1。フロップは Q♦ 7♠ 4♥ でトップペア・トップキッカーが完成しましたが、あなたがCBを打つ前にBBから先に2.2BB（ポット40%）のドンクベットが飛んできました！どうしますか？',
+            ruleTag: 'フロップ ルール④：ドンクベット対応①（強トップペアは3倍レイズ）',
+            options: [
+              { id: 'a', label: 'レイズ（相手の約3倍 / 約 6.6 BB）', sub: '主導権を取り返しポットを膨らませる！', correct: true },
+              { id: 'b', label: 'コール（2.2 BB）', sub: '様子見する', correct: false },
+              { id: 'c', label: 'フォールド', sub: '先に打たれたので降りる', correct: false }
+            ],
+            explanation: 'フロップのドンクベットには「弱いQ（KQ, QJ）やミドルペア（77, 88）の探り打ち」が多く含まれます。ルール④①の「強いトップペア（AK, AQ等）は相手の約3倍にレイズ」で主導権を取り返します！'
+          },
+          {
+            street: 'TURN',
+            streetJp: 'ターン',
+            pot: '18.7 BB',
+            heroStack: '90.9 BB',
+            board: ['Q♦', '7♠', '4♥', '2♣'],
+            texture: '強いトップペア＋ナッツフラッシュドロー追加！',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '90.9BB', action: 'あなたの番', isHero: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '90.9BB', action: 'Check', bet: true }
+            },
+            situation: 'BBがレイズにコールし、ターンに 2♣ が落ちました（あなたにナッツフラッシュ待ちも追加！）。BBはチェックしています。どうしますか？',
+            ruleTag: 'ターン：3分類①（強い役＋強ドローは60〜75%ベット）',
+            options: [
+              { id: 'a', label: 'ベット（ポット 65% / 約 12.1 BB）', sub: '圧倒的優位でさらに利益を伸ばす', correct: true },
+              { id: 'b', label: 'チェック', sub: 'タダでリバーを見る', correct: false },
+              { id: 'c', label: 'ミニマムベット（1 BB）', sub: '小さく打つ', correct: false }
+            ],
+            explanation: '強いトップペアに加えてナッツフラッシュ待ちまでついた盤石の状態です。ターン3分類①に従い ポット60〜75% を打って相手の弱いQやペアからバリューを取ります。'
+          },
+          {
+            street: 'RIVER',
+            streetJp: 'リバー',
+            pot: '42.9 BB',
+            heroStack: '78.8 BB',
+            board: ['Q♦', '7♠', '4♥', '2♣', '9♣'],
+            texture: 'ナッツフラッシュ完成！',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '78.8BB', action: 'あなたの番', isHero: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '78.8BB', action: 'Check', bet: true }
+            },
+            situation: 'BBがコールし、リバーに 9♣ が落ちてナッツフラッシュまで完成しました！BBはチェック。最後のアクションは？',
+            ruleTag: 'リバー：3択①（ナッツ級バリューベット）',
+            options: [
+              { id: 'a', label: 'バリューベット（ポット 65% / 約 27.8 BB）', sub: '相手のワンペア・ツーペアから大きく回収', correct: true },
+              { id: 'b', label: 'チェック', sub: 'フラッシュ完成で相手が降りそうなのでチェック', correct: false },
+              { id: 'c', label: 'フォールド', sub: '降りる', correct: false }
+            ],
+            explanation: 'リバー3択①の「ツーペア以上（フラッシュ完成）はポット50〜70%でバリューベット」です。ここまでコールしてきた相手はQのペアなどを持っていることが多く、しっかり打ち切るのが正解です！'
+          }
+        ]
+      },
+      {
+        id: 7,
+        shortTitle: 'BBリンプ特例',
+        title: '第7問：BBでリンプ（1BBコール）されたときの特例ルール',
+        heroPos: 'BB',
+        dealerPos: 'BTN',
+        heroCards: ['7♦', '5♦'],
+        handDesc: '75スーテッド（ギャップあり連番・同柄）',
+        steps: [
+          {
+            street: 'PREFLOP',
+            streetJp: 'プリフロップ（リンプポット）',
+            pot: '3.5 BB',
+            heroStack: '99 BB',
+            board: [],
+            texture: 'UTGとCOが1BBリンプ（あなたはBB）',
+            seats: {
+              UTG: { stack: '99BB', action: 'Limp 1BB', bet: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '99BB', action: 'Limp 1BB', bet: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '99BB', action: 'あなたの番', isHero: true }
+            },
+            situation: 'UTGとCOが1BBコール（リンプ）で参加し、BTNとSBはフォールド。BBのあなたは 7♦ 5♦ を持っています。どうしますか？',
+            ruleTag: 'BBリンプ特例：強い手だけレイズ、残りは全チェック',
+            options: [
+              { id: 'a', label: 'チェック（0 BB でタダ見！）', sub: 'すでに1BB支払済みなのでタダでフロップを見る', correct: true },
+              { id: 'b', label: 'レイズ（5.5 BB アイソレート）', sub: 'スーテッドなのでレイズする', correct: false },
+              { id: 'c', label: 'フォールド', sub: '弱い手なので降りる', correct: false }
+            ],
+            explanation: 'BBリンプ特例ルール！レイズする基準（88+ / ATs+ / KQs / AJo+ / KQo）に満たない手はすべて「② チェック（タダ見）」を選びます。チェックすればタダなので、絶対にフォールドはしません！'
+          },
+          {
+            street: 'FLOP',
+            streetJp: 'フロップ',
+            pot: '5.5 BB',
+            heroStack: '99 BB',
+            board: ['8♦', '6♦', '2♠'],
+            texture: 'オープンエンド・ストレートフラッシュドロー完成！',
+            seats: {
+              UTG: { stack: '99BB', action: 'Check' },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '97BB', action: 'Bet 2BB (57%)', bet: true },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '99BB', action: 'あなたの番', isHero: true }
+            },
+            situation: 'タダ見したフロップは 8♦ 6♦ 2♠！あなたに「両面ストレート待ち＋フラッシュ待ち（アウツ15枚！）」ができました。あなたがチェックした後、COが2BBベットしUTGはフォールド。どうしますか？',
+            ruleTag: 'フロップ：コール側ルール②（強いドローはコール）',
+            options: [
+              { id: 'a', label: 'コール（2 BB）', sub: 'アウツ15枚の最強クラスドローで次を見る', correct: true },
+              { id: 'b', label: 'フォールド', sub: 'まだ役ができていないので降りる', correct: false },
+              { id: 'c', label: 'ミニマムレイズ（4 BB）', sub: '少し上乗せする', correct: false }
+            ],
+            explanation: 'フラッシュ待ち（9枚）＋両面ストレート待ち（6枚）で合計15枚もの当たり札（完成率50%超！）があります。オッズも十分なのでしっかりコールしてターンを見ます。'
+          },
+          {
+            street: 'TURN',
+            streetJp: 'ターン',
+            pot: '7.5 BB',
+            heroStack: '97 BB',
+            board: ['8♦', '6♦', '2♠', '9♣'],
+            texture: 'ストレート完成！（9-8-7-6-5）',
+            seats: {
+              UTG: { stack: '99BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '97BB', action: '待機中' },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '97BB', action: 'あなたの番', isHero: true }
+            },
+            situation: 'ターンに 9♣ が落ち、見事にストレート（9-8-7-6-5）が完成しました！先手のあなたのアクションは？',
+            ruleTag: 'ターン：3分類①（強い役完成は60〜75%ベット）',
+            options: [
+              { id: 'a', label: 'ベット（ポット 65% / 約 4.9 BB）', sub: '完成したストレートで利益を伸ばす', correct: true },
+              { id: 'b', label: 'チェック', sub: '隠して罠を張る', correct: false },
+              { id: 'c', label: 'フォールド', sub: '降りる', correct: false }
+            ],
+            explanation: 'タダ見からストレートが完成！ターン3分類①の「ツーペア以上（ストレート完成含む）は ポット60〜75% ベット」で、相手のワンペアやツーペアからしっかりチップを引き出します。'
+          },
+          {
+            street: 'RIVER',
+            streetJp: 'リバー',
+            pot: '17.3 BB',
+            heroStack: '92.1 BB',
+            board: ['8♦', '6♦', '2♠', '9♣', 'K♥'],
+            texture: '安全なリバー（ストレートがナッツ級）',
+            seats: {
+              UTG: { stack: '99BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '92.1BB', action: 'Call 4.9BB' },
+              BTN: { stack: '100BB', action: 'Fold', folded: true },
+              SB:  { stack: '99.5BB', action: 'Fold', folded: true },
+              BB:  { stack: '92.1BB', action: 'あなたの番', isHero: true }
+            },
+            situation: 'COがコールし、リバーは K♥ が落ちました。フラッシュも完成していません。最後のアクションは？',
+            ruleTag: 'リバー：3択①（強い役は50〜70%バリュー）',
+            options: [
+              { id: 'a', label: 'バリューベット（ポット 65% / 約 11.2 BB）', sub: '最後まで強気にバリューを取る', correct: true },
+              { id: 'b', label: 'チェック', sub: '安全策をとる', correct: false },
+              { id: 'c', label: 'ミニマムベット（1 BB）', sub: '1BBだけ打つ', correct: false }
+            ],
+            explanation: 'リバーもストレートが最強クラスの役のままです。ポット50〜70%のバリューベットを打ち切り、タダ見からの大勝利を確定させます！'
+          }
+        ]
+      },
+      {
+        id: 8,
+        shortTitle: '対3ベット撤退',
+        title: '第8問：自分のオープンレイズ後に「3ベット」が返ってきた！',
+        heroPos: 'BTN',
+        dealerPos: 'BTN',
+        heroCards: ['A♦', 'J♦'],
+        handDesc: 'AJスーテッド（後ろの席の主力ハンド）',
+        steps: [
+          {
+            street: 'PREFLOP',
+            streetJp: 'プリフロップ（オープン）',
+            pot: '1.5 BB',
+            heroStack: '100 BB',
+            board: [],
+            texture: 'プリフロップ（BTNで未オープン）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '100BB', action: 'あなたの番', isHero: true },
+              SB:  { stack: '99.5BB', action: 'SB 0.5BB' },
+              BB:  { stack: '99BB', action: 'BB 1BB' }
+            },
+            situation: 'あなたはBTNで A♦ J♦ を持っています。前の全員がフォールド。最初のアクションは？',
+            ruleTag: 'プリフロップ：後ろの席オープン基準',
+            options: [
+              { id: 'a', label: 'オープンレイズ（2.5 BB）', sub: '標準サイズで参加', correct: true },
+              { id: 'b', label: 'フォールド', sub: '降りる', correct: false },
+              { id: 'c', label: 'コール（1 BB）', sub: 'リンプする', correct: false }
+            ],
+            explanation: 'BTNで AJs は非常に強いハンドです。いつも通り 2.5BB でオープンレイズします。'
+          },
+          {
+            street: 'PREFLOP',
+            streetJp: 'プリフロップ（3ベット飛来！）',
+            pot: '12.5 BB',
+            heroStack: '97.5 BB',
+            board: [],
+            texture: 'SBから 9 BB の再レイズ（3ベット）が返ってきた！',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '97.5BB', action: 'あなたの番', isHero: true },
+              SB:  { stack: '91BB', action: '3-Bet 9BB', bet: true },
+              BB:  { stack: '99BB', action: 'Fold', folded: true }
+            },
+            situation: 'すると、SBから 9BB（約3.6倍）の再レイズ（3ベット）が返ってきてBBはフォールド！あなたの A♦ J♦ はどうすべきでしょうか？',
+            ruleTag: '対3ベット3択ルール：AJsはコール可能！',
+            options: [
+              { id: 'a', label: 'コール（差額 6.5 BB）', sub: '対3ベットコール基準（AQs/AJs/KQs/QQ〜99）に該当！', correct: true },
+              { id: 'b', label: '再々レイズ（4ベット 22 BB）', sub: 'さらにレイズを返す', correct: false },
+              { id: 'c', label: '即フォールド', sub: '諦めて降りる', correct: false }
+            ],
+            explanation: '対3ベット3択ルールを思い出しましょう！①4ベットは KK・AA・AK のみ、②コールは「QQ・JJ・TT・99・AQs・AJs・KQs」です（相手がUTG以外のSBなので AJs はコール範囲内！）。同額コールしてフロップを見に行きます。'
+          },
+          {
+            street: 'FLOP',
+            streetJp: 'フロップ（3ベットポット）',
+            pot: '19.0 BB',
+            heroStack: '91.0 BB',
+            board: ['K♣', '8♠', '4♦'],
+            texture: '完全な外れ（オーバーカードK出現・相手CB飛来）',
+            seats: {
+              UTG: { stack: '100BB', action: 'Fold', folded: true },
+              HJ:  { stack: '100BB', action: 'Fold', folded: true },
+              CO:  { stack: '100BB', action: 'Fold', folded: true },
+              BTN: { stack: '91.0BB', action: 'あなたの番', isHero: true },
+              SB:  { stack: '84.5BB', action: 'CB 6.5BB (34%)', bet: true },
+              BB:  { stack: '99BB', action: 'Fold', folded: true }
+            },
+            situation: 'フロップは K♣ 8♠ 4♦ と開き、あなたの A♦ J♦ は完全に外れました（ドローもなし）。3ベットした主導権側のSBから 6.5BB のCBが飛んできました。どうしますか？',
+            ruleTag: '3ベットコール後の鉄則：外れたら素直に降りる',
+            options: [
+              { id: 'a', label: '即フォールド（撤退！）', sub: '外れたので無理せず降りる', correct: true },
+              { id: 'b', label: 'コール（6.5 BB）', sub: 'Aハイなので1回ついていく', correct: false },
+              { id: 'c', label: 'レイズ（18 BB）', sub: 'ブラフで降ろしに行く', correct: false }
+            ],
+            explanation: '対3ベット3択ルール②の補足：「フロップでセット完成、またはオーバーカードが出なかったときだけ勝負し、外れたら素直に降りる」。相手は AA・KK・AK・QQ を多く持っているため、Kボードで外れたAJsは未練を残さず即フォールドが正解です！',
+            endsHandOnCorrect: true
+          }
+        ]
+      }
+    ];
+
+    let drillState = {
+      qIndex: 0,
+      stepIndex: 0,
+      answered: false,
+      isCorrectCurrent: false,
+      firstTryClean: true,
+      completedIds: new Set(),
+      perfectIds: new Set()
+    };
+
+    function initDrill() {
+      renderDrillPills();
+      renderDrillStage();
+    }
+
+    function selectDrillQuestion(idx) {
+      drillState.qIndex = idx;
+      drillState.stepIndex = 0;
+      drillState.answered = false;
+      drillState.isCorrectCurrent = false;
+      drillState.firstTryClean = true;
+      renderDrillPills();
+      renderDrillStage();
+    }
+
+    function resetDrillProgress() {
+      drillState.completedIds.clear();
+      drillState.perfectIds.clear();
+      selectDrillQuestion(0);
+    }
+
+    function renderDrillPills() {
+      const container = document.getElementById('drill-question-pills');
+      if (!container) return;
+      container.innerHTML = DRILL_SCENARIOS.map((q, idx) => {
+        const isCurrent = idx === drillState.qIndex;
+        const isDone = drillState.completedIds.has(q.id);
+        let cls = 'p-2 rounded-xl border text-left transition-all flex flex-col justify-between ';
+        if (isCurrent) {
+          cls += 'bg-rose-600/25 border-rose-400 ring-2 ring-rose-500/30 text-white';
+        } else if (isDone) {
+          cls += 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200 hover:border-emerald-400';
+        } else {
+          cls += 'bg-slate-900/80 border-slate-700 text-slate-300 hover:border-slate-500';
+        }
+        return `
+          <button onclick="selectDrillQuestion(${idx})" class="${cls}">
+            <div class="flex items-center justify-between w-full mb-0.5">
+              <span class="text-[11px] font-extrabold ${isCurrent ? 'text-rose-300' : 'text-slate-400'}">第${q.id}問</span>
+              <span class="text-xs">${isDone ? '✅' : '▫️'}</span>
+            </div>
+            <div class="text-[11px] font-bold truncate w-full">${q.shortTitle}</div>
+          </button>
+        `;
+      }).join('');
+
+      const doneCount = drillState.completedIds.size;
+      document.getElementById('drill-progress-text').textContent = `${doneCount} / ${DRILL_SCENARIOS.length} 問`;
+      if (doneCount === 0) {
+        document.getElementById('drill-accuracy-text').textContent = '- %';
+      } else {
+        const rate = Math.round((drillState.perfectIds.size / doneCount) * 100);
+        document.getElementById('drill-accuracy-text').textContent = `${rate} %`;
+      }
+    }
+
+    function createPlayingCardHTML(cardStr, size = 'board') {
+      if (!cardStr) {
+        return `<div class="playing-card-back w-11 h-16 sm:w-13 sm:h-18 rounded-lg flex items-center justify-center opacity-50"></div>`;
+      }
+      const rank = cardStr.slice(0, -1);
+      const suit = cardStr.slice(-1);
+      const isRed = suit === '♥' || suit === '♦';
+      const colorClass = isRed ? 'text-rose-600' : 'text-slate-900';
+      const dimClass = size === 'hero'
+        ? 'w-14 h-20 sm:w-16 sm:h-24 rounded-xl px-1.5 py-1'
+        : 'w-11 h-16 sm:w-13 sm:h-18 rounded-lg px-1 py-0.5 card-flip-in';
+      const rankSize = size === 'hero' ? 'text-base sm:text-lg' : 'text-xs sm:text-sm';
+      const suitSize = size === 'hero' ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg';
+
+      return `
+        <div class="playing-card ${dimClass} border border-slate-300 flex flex-col justify-between select-none">
+          <div class="${rankSize} font-black leading-none ${colorClass}">${rank}</div>
+          <div class="${suitSize} leading-none self-center ${colorClass}">${suit}</div>
+          <div class="${rankSize} font-black leading-none self-end rotate-180 ${colorClass}">${rank}</div>
+        </div>
+      `;
+    }
+
+    function renderDrillStage() {
+      const q = DRILL_SCENARIOS[drillState.qIndex];
+      const step = q.steps[drillState.stepIndex];
+
+      document.getElementById('drill-q-badge').textContent = `第${q.id}問 / 全${DRILL_SCENARIOS.length}問`;
+      document.getElementById('drill-q-title').textContent = q.title;
+      document.getElementById('drill-pot-amount').textContent = step.pot;
+      document.getElementById('drill-hero-pos').textContent = `${q.heroPos}（${getPosJp(q.heroPos)}）`;
+      document.getElementById('drill-hero-hand-desc').textContent = q.handDesc;
+      document.getElementById('drill-hero-stack').textContent = `残りスタック: ${step.heroStack}`;
+      document.getElementById('drill-board-texture').textContent = step.texture;
+
+      const allStreets = ['PREFLOP', 'FLOP', 'TURN', 'RIVER'];
+      const streetNames = { PREFLOP: 'PRE', FLOP: 'FLOP', TURN: 'TURN', RIVER: 'RIVER' };
+      document.getElementById('drill-street-steps').innerHTML = allStreets.map(st => {
+        const isActive = step.street === st;
+        const cls = isActive
+          ? 'px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-black'
+          : 'px-2 py-0.5 rounded bg-slate-900 text-slate-500 border border-slate-800';
+        return `<span class="${cls}">${streetNames[st]}</span>`;
+      }).join('');
+
+      const boardContainer = document.getElementById('drill-board-cards');
+      let boardHTML = '';
+      for (let i = 0; i < 5; i++) {
+        boardHTML += createPlayingCardHTML(step.board[i] || null, 'board');
+      }
+      boardContainer.innerHTML = boardHTML;
+
+      document.getElementById('drill-hero-cards').innerHTML = q.heroCards
+        .map(c => createPlayingCardHTML(c, 'hero'))
+        .join('');
+
+      const seatPositions = {
+        UTG: 'top-2 left-4 sm:left-8',
+        HJ:  'top-2 right-4 sm:right-8',
+        CO:  'top-1/2 -translate-y-1/2 -right-2 sm:-right-4',
+        BTN: 'bottom-2 right-4 sm:right-8',
+        SB:  'bottom-2 left-4 sm:left-8',
+        BB:  'top-1/2 -translate-y-1/2 -left-2 sm:-left-4'
+      };
+      const seatsLayer = document.getElementById('drill-seats-layer');
+      seatsLayer.innerHTML = Object.keys(seatPositions).map(pos => {
+        const s = step.seats[pos] || { stack: '100BB', action: '待機' };
+        const isDealer = q.dealerPos === pos;
+        const isHero = s.isHero;
+        let boxCls = 'absolute ' + seatPositions[pos] + ' px-2 py-1 rounded-xl border text-[10px] sm:text-[11px] shadow-md transition-all ';
+        if (isHero) {
+          boxCls += 'bg-amber-950/95 border-amber-400 text-amber-200 ring-2 ring-amber-400/40 z-20';
+        } else if (s.folded) {
+          boxCls += 'bg-slate-950/70 border-slate-800 text-slate-500 opacity-60';
+        } else if (s.bet) {
+          boxCls += 'bg-rose-950/90 border-rose-400 text-rose-200 z-10';
+        } else {
+          boxCls += 'bg-slate-900/90 border-slate-700 text-slate-200';
+        }
+        return `
+          <div class="${boxCls}">
+            <div class="flex items-center gap-1 font-extrabold">
+              <span>${isHero ? '★YOU(' + pos + ')' : pos}</span>
+              ${isDealer ? '<span class="w-3.5 h-3.5 rounded-full bg-white text-slate-950 text-[9px] font-black inline-flex items-center justify-center">D</span>' : ''}
+            </div>
+            <div class="font-bold truncate max-w-[92px] sm:max-w-[115px] ${isHero ? 'text-amber-300' : (s.bet ? 'text-rose-300' : 'text-slate-400')}">
+              ${s.action}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('drill-step-label').textContent = `STEP ${drillState.stepIndex + 1}：${step.streetJp}`;
+      document.getElementById('drill-step-counter').textContent = `${drillState.stepIndex + 1} / ${q.steps.length}`;
+      document.getElementById('drill-situation-text').textContent = step.situation;
+
+      const optContainer = document.getElementById('drill-options-container');
+      optContainer.innerHTML = step.options.map(opt => {
+        return `
+          <button onclick="handleDrillAnswer('${opt.id}')" id="drill-opt-${opt.id}" class="drill-opt-btn w-full p-3.5 rounded-xl border border-slate-700 bg-slate-900/90 hover:border-amber-400 hover:bg-slate-800/90 text-left transition-all flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs sm:text-sm font-extrabold text-white">${opt.label}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${opt.sub}</div>
+            </div>
+            <span class="text-slate-500 text-sm font-bold">▶</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('drill-feedback-box').classList.add('hidden');
+    }
+
+    function getPosJp(pos) {
+      const map = {
+        UTG: '前の席',
+        HJ: '真ん中の席',
+        CO: '後ろの席',
+        BTN: '後ろの席・親',
+        SB: 'スモールブラインド',
+        BB: 'ビッグブラインド'
+      };
+      return map[pos] || pos;
+    }
+
+    function handleDrillAnswer(optId) {
+      const q = DRILL_SCENARIOS[drillState.qIndex];
+      const step = q.steps[drillState.stepIndex];
+      const chosen = step.options.find(o => o.id === optId);
+      if (!chosen) return;
+
+      const isCorrect = chosen.correct;
+      if (!isCorrect) {
+        drillState.firstTryClean = false;
+      }
+
+      step.options.forEach(o => {
+        const btn = document.getElementById('drill-opt-' + o.id);
+        btn.disabled = true;
+        if (o.correct) {
+          btn.className = 'drill-opt-btn w-full p-3.5 rounded-xl border-2 border-emerald-400 bg-emerald-950/60 text-left flex items-center justify-between gap-2';
+        } else if (o.id === optId && !o.correct) {
+          btn.className = 'drill-opt-btn w-full p-3.5 rounded-xl border-2 border-rose-500 bg-rose-950/60 text-left flex items-center justify-between gap-2';
+        } else {
+          btn.className = 'drill-opt-btn w-full p-3.5 rounded-xl border border-slate-800 bg-slate-950/60 text-left opacity-50 flex items-center justify-between gap-2';
+        }
+      });
+
+      const fbBox = document.getElementById('drill-feedback-box');
+      const fbBadge = document.getElementById('drill-feedback-badge');
+      const fbRule = document.getElementById('drill-feedback-rule-tag');
+      const fbText = document.getElementById('drill-feedback-text');
+      const nextArea = document.getElementById('drill-next-btn-area');
+
+      fbBox.classList.remove('hidden');
+      fbRule.textContent = `📌 ${step.ruleTag}`;
+      fbText.textContent = step.explanation;
+
+      const isLastStep = (drillState.stepIndex >= q.steps.length - 1) || (isCorrect && step.endsHandOnCorrect);
+
+      if (isCorrect) {
+        fbBox.className = 'rounded-2xl p-4 border-2 border-emerald-500/60 bg-emerald-950/40 space-y-3 fade-in';
+        fbBadge.className = 'px-3 py-0.5 rounded-full text-xs font-black bg-emerald-500 text-slate-950';
+        fbBadge.textContent = '⭕ 正解！ナイス判断';
+
+        if (isLastStep) {
+          drillState.completedIds.add(q.id);
+          if (drillState.firstTryClean) {
+            drillState.perfectIds.add(q.id);
+          }
+          renderDrillPills();
+
+          const nextQIdx = (drillState.qIndex + 1) % DRILL_SCENARIOS.length;
+          nextArea.innerHTML = `
+            <button onclick="selectDrillQuestion(${nextQIdx})" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow-md transition">
+              🎉 ハンド完了！次の問題（第${DRILL_SCENARIOS[nextQIdx].id}問）へ進む →
+            </button>
+          `;
+        } else {
+          const nextStepStreet = q.steps[drillState.stepIndex + 1].streetJp;
+          nextArea.innerHTML = `
+            <button onclick="advanceDrillStep()" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm shadow-md transition">
+              次のフェーズ（${nextStepStreet}）へ進む →
+            </button>
+          `;
+        }
+      } else {
+        fbBox.className = 'rounded-2xl p-4 border-2 border-rose-500/60 bg-rose-950/40 space-y-3 fade-in';
+        fbBadge.className = 'px-3 py-0.5 rounded-full text-xs font-black bg-rose-500 text-white';
+        fbBadge.textContent = '❌ 不正解（ルールを再確認）';
+
+        if (isLastStep) {
+          const nextQIdx = (drillState.qIndex + 1) % DRILL_SCENARIOS.length;
+          nextArea.innerHTML = `
+            <button onclick="retryDrillStep()" class="py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition">
+              🔄 この判断をやり直す
+            </button>
+            <button onclick="selectDrillQuestion(${nextQIdx})" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition">
+              次の問題（第${DRILL_SCENARIOS[nextQIdx].id}問）へ →
+            </button>
+          `;
+        } else {
+          const nextStepStreet = q.steps[drillState.stepIndex + 1].streetJp;
+          nextArea.innerHTML = `
+            <button onclick="retryDrillStep()" class="py-2.5 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition">
+              🔄 やり直す
+            </button>
+            <button onclick="advanceDrillStep()" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs transition">
+              ルールを確認して ${nextStepStreet} へ →
+            </button>
+          `;
+        }
+      }
+    }
+
+    function retryDrillStep() {
+      renderDrillStage();
+    }
+
+    function advanceDrillStep() {
+      const q = DRILL_SCENARIOS[drillState.qIndex];
+      if (drillState.stepIndex < q.steps.length - 1) {
+        drillState.stepIndex++;
+        renderDrillStage();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      selectPosition('early');
+      renderNavigator();
+      initDrill();
+    });
+  </script>
+</body>
+</html>
