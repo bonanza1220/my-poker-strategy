@@ -1050,7 +1050,7 @@ function viewDrill(){
    <div class="sheet menu">
      <button data-act="start" data-v="range"><span class="t">席と手札</span><span class="ds">配られた2枚で、入るか降りるか</span><span class="p">${rt?`正解率 ${Math.round(rr/rt*100)}%`:'まだ'}</span></button>
      ${Object.entries(TOPICS).map(([g,[t,d]])=>{const x=cs.filter(c=>c.g===g);return `<button data-act="start" data-v="topic:${g}"><span class="t">${t}</span><span class="ds">${d}</span><span class="p">覚えた ${x.filter(c=>got(c.k)).length}/${x.length}</span></button>`}).join('')}</div>
-   <h2 class="on-felt">1つの手を最後まで打つ</h2>${S.ante?note('アンティなしの問題です','この${HANDS.length}題は、アンティなしの卓を前提にしています。'):''}
+   <h2 class="on-felt">1つの手を最後まで打つ</h2>${S.ante?note('アンティなしの問題です',`この${HANDS.length}題は、アンティなしの卓を前提にしています。`):''}
    <div class="sheet menu">${HANDS.map((d,i)=>`<button data-act="start" data-v="hand:${i}"><span class="t">${cards(d.hand)}</span><span class="ds">${d.t}</span><span class="p">${P.hands[i]!==undefined?`${P.hands[i]}/${d.steps.length} 正解`:'まだ'}</span></button>`).join('')}</div>
    <p><button class="on-felt" style="text-decoration:underline;text-underline-offset:4px;min-height:44px" data-act="reset" data-v="${S.sure?2:1}">${S.sure?'もう一度押すと、記録がすべて消えます':'記録を消す'}</button></p></div>`;
 }
