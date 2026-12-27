@@ -24,6 +24,9 @@
     .emerald-glow {
       box-shadow: 0 0 24px rgba(16, 185, 129, 0.22);
     }
+    /* アンティ切り替え：html に .ante が付くと「あり」表示 */
+    html:not(.ante) .ante-on { display: none !important; }
+    html.ante .ante-off { display: none !important; }
     /* 13x13 マトリクス用セル */
     .matrix-grid {
       display: grid;
@@ -104,9 +107,14 @@
 
         <!-- ヘッダー右：実践ドリル直行クイックボタン -->
         <div class="flex items-center gap-2">
+          <div class="flex items-center rounded-full bg-slate-900 border border-slate-700 p-0.5 text-[11px] font-bold" role="group" aria-label="アンティの有無">
+            <span class="pl-2 pr-1 text-slate-400">アンティ</span>
+            <button id="ante-btn-off" onclick="setAnte(false)" aria-pressed="true" class="ante-toggle px-2.5 py-1 rounded-full transition">なし</button>
+            <button id="ante-btn-on" onclick="setAnte(true)" aria-pressed="false" class="ante-toggle px-2.5 py-1 rounded-full transition">あり</button>
+          </div>
           <span class="hidden md:inline-block px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-semibold">TAGスタイル基準</span>
           <button onclick="switchTab('drill')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 font-black text-xs shadow-md transition flex items-center gap-1.5">
-            <span>🎯 実践ドリルを開く</span>
+            <span class="hidden sm:inline">🎯 実践ドリルを開く</span><span class="sm:hidden">🎯 ドリル</span>
           </button>
         </div>
       </div>
@@ -143,6 +151,10 @@
          ① プリフロップタブ
     ========================================================= -->
     <section id="panel-preflop" class="tab-panel fade-in space-y-6">
+      <div class="ante-on rounded-2xl p-4 sm:p-5 bg-amber-500/10 border border-amber-400/50 ">
+        <p class="text-sm font-extrabold text-amber-300 mb-2">🪙 アンティあり（BBアンティ1BB）：プリフロップの調整ポイント</p>
+        <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-amber-50/90 leading-relaxed"><li>ポットが <b>1.5BB → 2.5BB</b> に増えます。2.5BBのオープンが得になるのに必要な「全員が降りる確率」は <b>62% → 50%</b> に下がるため、全部の席で参加を広げます。</li><li>広げ方は <b>後ろの席とBBを大きく、前の席は少しだけ</b>。下のマトリクスと基準はアンティあり用に切り替わっています。</li><li>オープンサイズは <b>2.5BBのまま</b>でOK（相手が降りやすい卓なら2.2BBでも可）。</li><li>後ろの席（CO / BTN）からのオープンは範囲が広いので、<b>TT・AQs も3ベット候補</b>にします。</li><li>BBディフェンスはコールに必要な勝率が <b>約27% → 約23%</b> に下がるため、低めのオフスーツまで守ります。</li><li>チップが少ない（Mが10以下）ときは「💥 パワーナンバー」タブのオールイン判断に切り替えます。</li></ul>
+      </div>
       
       <!-- 1. プリフロップの3大鉄則 -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -158,7 +170,7 @@
             <span>鉄則 02</span> • <span>座席の優位性</span>
           </div>
           <h3 class="text-base font-bold text-white mb-1">後ろの席ほど範囲を広げる</h3>
-          <p class="text-xs text-slate-300 leading-relaxed">前の席（UTG）は超厳選（約12%）、後ろの席（CO/BTN）は積極的に広く（約35%）参加します。</p>
+          <p class="text-xs text-slate-300 leading-relaxed"><span class="ante-off">前の席（UTG）は超厳選（約12%）、後ろの席（CO/BTN）は積極的に広く（約35%）参加します。</span><span class="ante-on">アンティありでは前の席（UTG）約15%、後ろの席（CO/BTN）約40%まで広げます。</span></p>
         </div>
         <div class="card-surface rounded-2xl p-4 border-l-4 border-l-rose-500">
           <div class="flex items-center gap-2 text-rose-400 font-bold text-xs uppercase tracking-wider mb-1">
@@ -193,7 +205,7 @@
           <button onclick="selectPosition('early')" id="pos-btn-early" class="pos-btn p-3 rounded-xl border text-left transition-all bg-emerald-950/60 border-emerald-500 ring-2 ring-emerald-500/30">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-emerald-400">① 前の席</span>
-              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">10〜15%</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300"><span class="ante-off">10〜15%</span><span class="ante-on">12〜18%</span></span>
             </div>
             <div class="text-sm font-extrabold text-white mt-1">UTG など（最初）</div>
             <div class="text-[11px] text-slate-400 mt-0.5">超厳選された強い手のみ</div>
@@ -202,7 +214,7 @@
           <button onclick="selectPosition('middle')" id="pos-btn-middle" class="pos-btn p-3 rounded-xl border text-left transition-all bg-slate-900/70 border-slate-700 hover:border-slate-500">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-amber-400">② 真ん中の席</span>
-              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-800 text-slate-300">18〜22%</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-800 text-slate-300"><span class="ante-off">18〜22%</span><span class="ante-on">22〜26%</span></span>
             </div>
             <div class="text-sm font-extrabold text-white mt-1">MP / HJ（中盤）</div>
             <div class="text-[11px] text-slate-400 mt-0.5">Aスーテッド全解禁</div>
@@ -211,7 +223,7 @@
           <button onclick="selectPosition('late')" id="pos-btn-late" class="pos-btn p-3 rounded-xl border text-left transition-all bg-slate-900/70 border-slate-700 hover:border-slate-500">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-sky-400">③ 後ろの席</span>
-              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-800 text-slate-300">30〜45%</span>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded bg-slate-800 text-slate-300"><span class="ante-off">30〜45%</span><span class="ante-on">35〜50%</span></span>
             </div>
             <div class="text-sm font-extrabold text-white mt-1">CO / BTN / SB</div>
             <div class="text-[11px] text-slate-400 mt-0.5">全ペア・絵札2枚・連番</div>
@@ -264,7 +276,7 @@
                 </li>
                 <li class="flex items-start gap-2">
                   <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">4</span>
-                  <span><strong>ペアの階段：</strong>前=<strong class="text-emerald-400">77+</strong> ／ 中=<strong class="text-emerald-400">55+</strong> ／ 後=<strong class="text-emerald-400">22+</strong></span>
+                  <span><strong>ペアの階段：</strong>前=<strong class="text-emerald-400"><span class="ante-off">77+</span><span class="ante-on">66+</span></strong> ／ 中=<strong class="text-emerald-400"><span class="ante-off">55+</span><span class="ante-on">44+</span></strong> ／ 後=<strong class="text-emerald-400">22+</strong></span>
                 </li>
               </ul>
             </div>
@@ -292,7 +304,7 @@
               <tr class="hover:bg-slate-800/40">
                 <td class="p-3 font-semibold text-white">誰も参加していない<br><span class="text-xs text-slate-400">（全員フォールド）</span></td>
                 <td class="p-3"><span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold">オープンレイズ</span></td>
-                <td class="p-3 font-bold text-amber-400">2.5 BB<br><span class="text-xs text-slate-400 font-normal">（ライブ卓は 3BB）</span></td>
+                <td class="p-3 font-bold text-amber-400">2.5 BB<br><span class="text-xs text-slate-400 font-normal">（ライブ卓は 3BB）</span><br><span class="ante-on text-[11px] text-amber-300">（アンティあり：2.2〜2.5BBでも可）</span></td>
                 <td class="p-3 text-slate-300">上の「ポジション別基準」に当てはまるハンド</td>
               </tr>
               <tr class="hover:bg-slate-800/40">
@@ -305,7 +317,7 @@
                 <td class="p-3 font-semibold text-white">すでに誰かがレイズしている<br><span class="text-xs text-emerald-400">（自分が超強い手）</span></td>
                 <td class="p-3"><span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold">再レイズ（3ベット）</span></td>
                 <td class="p-3 font-bold text-rose-400">後ろの席：相手の約3倍<br>前の席：相手の約3.5〜4倍</td>
-                <td class="p-3 font-bold text-white">超強力なハンドのみ：<br><span class="text-amber-300">JJ 以上（JJ〜AA）、AKs、AKo</span></td>
+                <td class="p-3 font-bold text-white">超強力なハンドのみ：<br><span class="text-amber-300">JJ 以上（JJ〜AA）、AKs、AKo</span><br><span class="ante-on text-[11px] text-amber-300">アンティあり：相手が後ろの席（CO/BTN）からのオープンなら TT・AQs も3ベット</span></td>
               </tr>
               <tr class="hover:bg-slate-800/40">
                 <td class="p-3 font-semibold text-white">すでに誰かがレイズしている<br><span class="text-xs text-sky-400">（様子見したい）</span></td>
@@ -399,13 +411,13 @@
             <ul class="text-xs text-slate-200 space-y-1 font-medium">
               <li>• <strong>ペア：</strong>22〜TT 全部</li>
               <li>• <strong>スーテッド：</strong>原則すべて（K2s, 64s等も全コール）</li>
-              <li>• <strong>オフスーツ：</strong>両方9以上（A9o〜T9o）および A8o〜A2o</li>
+              <li>• <strong>オフスーツ：</strong><span class="ante-off">両方9以上（A9o〜T9o）および A8o〜A2o</span><span class="ante-on">Axo全部、K7o+、Q8o+、J8o+、T8o+、98o（アンティあり）</span></li>
             </ul>
           </div>
           <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-4">
             <div class="text-xs font-bold text-slate-400 mb-1">③ フォールド（確実に捨てる）</div>
             <div class="text-sm font-bold text-slate-200 mb-2">低いオフスーツのゴミ手</div>
-            <p class="text-xs text-slate-400">例：<code class="text-slate-300">K7o, Q6o, J5o, 94o, 72o</code> など。当たっても役が弱く大損するため機械的に捨てます。</p>
+            <p class="text-xs text-slate-400">例：<code class="text-slate-300"><span class="ante-off">K7o, Q6o, J5o, 94o, 72o</span><span class="ante-on">K6o, Q7o, J7o, 94o, 72o</span></code> など。当たっても役が弱く大損するため機械的に捨てます。</p>
           </div>
         </div>
 
@@ -490,6 +502,10 @@
          ② フロップタブ
     ========================================================= -->
     <section id="panel-flop" class="tab-panel hidden fade-in space-y-6">
+      <div class="ante-on rounded-2xl p-4 sm:p-5 bg-amber-500/10 border border-amber-400/50 ">
+        <p class="text-sm font-extrabold text-amber-300 mb-2">🪙 アンティあり：フロップの調整ポイント</p>
+        <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-amber-50/90 leading-relaxed"><li>ベットサイズとオッズの早見表は「ポットに対する割合」なので、<b>そのまま使えます</b>。</li><li>アンティありでは相手のBBが広く守ってくるため、BBのレンジには弱いオフスーツが増えます。<b>1対1のドライボードでは、外れていても33%のCBを今まで通り積極的に</b>打ちます。</li><li>自分がBBで広く守った弱いオフスーツ（K7o・Q8o・A4o など）は、当たってもキッカー負けしやすい手です。<b>キッカーの弱いトップペアはチェックレイズせず、コールまで</b>にします。</li><li>アンティありはトーナメントが多く、チップが浅くなりがちです。<b>SPR（残りチップ ÷ ポット）が3以下</b>なら、強いトップペア以上は降りずにオールインまで進んでOK。</li></ul>
+      </div>
       
       <!-- 主導権別の行動フローチャート（2カラム比較） -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -734,6 +750,10 @@
          ③ ターン＆リバータブ
     ========================================================= -->
     <section id="panel-turnriver" class="tab-panel hidden fade-in space-y-6">
+      <div class="ante-on rounded-2xl p-4 sm:p-5 bg-amber-500/10 border border-amber-400/50 ">
+        <p class="text-sm font-extrabold text-amber-300 mb-2">🪙 アンティあり：ターン＆リバーの調整ポイント</p>
+        <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-amber-50/90 leading-relaxed"><li>判断基準は<b>アンティなしと同じ</b>です（ポットに対する割合で判断しているため、アンティの影響はほとんどありません）。</li><li>チップが浅いときは、ターンでポットの半分以上を打つと残りがわずかになります。<b>強い役ならターンでそのままオールイン</b>も選択肢です。</li></ul>
+      </div>
       
       <!-- ルール①：ターン（4枚目）ダブルバレル3分類 -->
       <div class="card-surface rounded-2xl p-5">
@@ -991,6 +1011,7 @@
          ⑤ 実践ドリル（テーブル演習）タブ
     ========================================================= -->
     <section id="panel-drill" class="tab-panel hidden fade-in space-y-5">
+      <div class="ante-on rounded-xl px-4 py-2.5 bg-amber-500/10 border border-amber-400/50 text-xs text-amber-200">🪙 ドリルの問題はアンティなしを前提に作られています。</div>
       
       <!-- ドリルヘッダー＆スコア進捗バー -->
       <div class="card-surface rounded-2xl p-4 sm:p-5 border border-amber-500/40">
@@ -1177,6 +1198,55 @@
         return 'threebet';
       }
 
+      if (ANTE) {
+        // アンティあり（BBアンティ1BB）：参加範囲を広げる
+        if (pos === 'early') {
+          if (isPair && r1 <= 8) return 'play';
+          if (isSuited && ((r1 === 0 && r2 <= 4) || (r1 === 1 && r2 <= 3) || (r1 === 2 && r2 === 3) || (r1 === 3 && r2 === 4))) return 'play';
+          if (!isSuited && !isPair && r1 === 0 && r2 <= 3) return 'play';
+          return 'fold';
+        }
+        if (pos === 'middle') {
+          if (isPair && r1 <= 10) return 'play';
+          if (isSuited) {
+            if (r1 === 0) return 'play';
+            if (r1 <= 3 && r2 <= 5) return 'play';
+            if (r1 === 4 && r2 === 5) return 'play';
+            if (r1 === 5 && r2 === 6) return 'play';
+          }
+          if (!isSuited && !isPair) {
+            if (r1 === 0 && r2 <= 4) return 'play';
+            if (r1 === 1 && r2 <= 3) return 'play';
+          }
+          return 'fold';
+        }
+        if (pos === 'late') {
+          if (isPair) return 'play';
+          if (isSuited) {
+            if (r1 === 0) return 'play';
+            if (r1 === 1 && r2 <= 9) return 'play';
+            if (r1 <= 4 && r2 <= 6) return 'play';
+            if (r2 - r1 === 1 && r1 <= 9) return 'play';
+            if (r2 - r1 === 2 && r1 <= 7) return 'play';
+          }
+          if (!isSuited && !isPair) {
+            if (r1 === 0 && r2 <= 6) return 'play';
+            if (r1 <= 2 && r2 <= 4) return 'play';
+            if (r1 === 3 && r2 === 4) return 'play';
+            if (r1 === 4 && r2 === 5) return 'play';
+          }
+          return 'fold';
+        }
+        if (pos === 'bb') {
+          if (isPair || isSuited) return 'play';
+          if (r1 === 0) return 'play';
+          if (r1 === 1 && r2 <= 7) return 'play';
+          if (r1 <= 4 && r2 <= 6) return 'play';
+          if (r1 === 5 && r2 === 6) return 'play';
+          return 'fold';
+        }
+      }
+
       if (pos === 'early') {
         if (isPair && r1 <= 6) return 'play';
         if (isSuited && ((r1 === 0 && r2 <= 4) || (r1 === 1 && r2 === 2))) return 'play';
@@ -1265,7 +1335,70 @@
       }
     };
 
+    const POS_DETAILS_ANTE = {
+      early: {
+        title: '① 前の席（UTGなど）の基準',
+        rate: '参加率目安：約 12〜18%（アンティあり）',
+        badgeColor: 'text-emerald-400',
+        pairs: '66 以上（66 〜 AA）',
+        suited: 'ATs 以上、KJs 以上、QJs、JTs',
+        offsuit: 'AJo 以上（AKo, AQo, AJo）',
+        note: 'アンティがあっても後ろに人が多い席なので、広げるのは少しだけ。55以下のペアやKQo、AToはまだ捨てます。'
+      },
+      middle: {
+        title: '② 真ん中の席（MP / HJ）の基準',
+        rate: '参加率目安：約 22〜26%（アンティあり）',
+        badgeColor: 'text-amber-400',
+        pairs: '44 以上（44 〜 AA）',
+        suited: 'A2s〜AKs 全部、K9s+、Q9s+、J9s+、T9s、98s',
+        offsuit: 'ATo 以上、KJo 以上',
+        note: 'アンティの分だけ取りに行く価値が上がります。9まで含むスーテッドとATo・KJoを追加します。'
+      },
+      late: {
+        title: '③ 後ろの席（CO / BTN / SB）の基準',
+        rate: '参加率目安：約 35〜50%（アンティあり）',
+        badgeColor: 'text-sky-400',
+        pairs: '22 〜 AA 全部（全ペア参加）',
+        suited: 'A2s〜AKs 全部、K5s+、Q8s+、J8s+、T8s+、54s 以上の連続数字、1つ飛び（97s・86s・75s）',
+        offsuit: 'A8o+、KTo+、QTo+、JTo、T9o',
+        note: 'アンティで一番得をする席です。BTNで相手が降りやすいなら、さらに Axo全部・K9o・Q9o・J9o まで広げてもOK。'
+      },
+      bb: {
+        title: '④ BBディフェンス（対 2.2〜2.5BB・1対1）',
+        rate: '必要勝率 約23%（アンティあり）',
+        badgeColor: 'text-purple-400',
+        pairs: '22〜TT コール ／ JJ〜AA は約4倍で3ベット',
+        suited: '原則すべてコール（AQs, AKs は3ベット）',
+        offsuit: 'Axo全部、K7o+、Q8o+、J8o+、T8o+、98o をコール（AKoは3ベット）',
+        note: 'コールが安くなる分、守りを広げます。それでも K6o・Q7o・J7o・94o などの低いオフスーツは捨てます。'
+      }
+    };
+
+    // =========================================================
+    // アンティ切り替え（全タブ共通）
+    // =========================================================
+    let ANTE = false;
+    let currentPos = 'early';
+
+    function setAnte(on) {
+      ANTE = !!on;
+      document.documentElement.classList.toggle('ante', ANTE);
+      try { localStorage.setItem('poker-ante', ANTE ? '1' : '0'); } catch (e) {}
+      const offBtn = document.getElementById('ante-btn-off');
+      const onBtn = document.getElementById('ante-btn-on');
+      if (offBtn && onBtn) {
+        offBtn.className = 'ante-toggle px-2.5 py-1 rounded-full transition ' + (ANTE ? 'text-slate-400 hover:text-slate-200' : 'bg-emerald-600 text-white shadow');
+        onBtn.className = 'ante-toggle px-2.5 py-1 rounded-full transition ' + (ANTE ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400 hover:text-slate-200');
+        offBtn.setAttribute('aria-pressed', String(!ANTE));
+        onBtn.setAttribute('aria-pressed', String(ANTE));
+      }
+      if (document.getElementById('hand-matrix')) selectPosition(currentPos);
+      if (document.getElementById('nav-result-box')) renderNavigator();
+      if (typeof pnState !== 'undefined') { pnState.ante = ANTE ? 1 : 0; updatePower(); }
+    }
+
     function selectPosition(pos) {
+      currentPos = pos;
       document.querySelectorAll('.pos-btn').forEach(btn => {
         btn.className = 'pos-btn p-3 rounded-xl border text-left transition-all bg-slate-900/70 border-slate-700 hover:border-slate-500';
       });
@@ -1302,7 +1435,7 @@
         }
       }
 
-      const d = POS_DETAILS[pos];
+      const d = (ANTE ? POS_DETAILS_ANTE : POS_DETAILS)[pos];
       document.getElementById('pos-detail-card').innerHTML = `
         <div>
           <div class="flex items-center justify-between gap-2">
@@ -1415,6 +1548,25 @@
     }
 
     function computeAdvice() {
+      const res = computeAdviceBase();
+      if (!ANTE) return res;
+      const { round, situation, hand } = navState;
+      const add = (t) => ({ ...res, reason: res.reason + '<br><span class="text-amber-300">🪙 アンティあり：' + t + '</span>' });
+      if (round === 'preflop') {
+        if ((situation === 'unopened' || situation === 'limped') && res.action.indexOf('レイズ') !== -1) return add('参加基準はアンティあり用に広げた範囲（プリフロップタブのマトリクス）を使います。サイズは2.2〜2.5BBでも可。');
+        if (situation === 'unopened' && hand === 'trash') return add('後ろの席なら、アンティなしでは基準外だった手（A8o・K5s・T9o など）も参加範囲に入ります。マトリクスで確認してください。');
+        if (situation === 'vs_raise' && (hand === 'btn_call' || hand === 'threebet_call')) return add('相手が後ろの席（CO/BTN）からのオープンなら、TT・AQs は3ベットに切り替えます。');
+        if (situation === 'bb_def') return add('コールに必要な勝率は約23%に下がります。Axo全部・K7o+・Q8o+・J8o+・T8o+・98o もコールで守ります。');
+      }
+      if (round === 'flop') {
+        if (situation === 'pfr_hu_dry' && (hand === 'air' || hand === 'air_ak')) return add('相手のBBは広く守っていて弱い手が多いので、このブラフCBはさらに通りやすくなります。');
+        if (situation === 'caller_vs_cb' && hand === 'monster') return add('BBで広く守った弱いオフスーツのトップペア（キッカー負けしやすい手）は、チェックレイズせずコールまで。');
+        if ((situation === 'caller_vs_cb' || situation === 'pfr_vs_donk') && hand === 'top_or_draw') return add('チップが浅く SPR（残りチップ÷ポット）が3以下なら、強いトップペアは降りずにオールインまで進んでOK。');
+      }
+      return res;
+    }
+
+    function computeAdviceBase() {
       const { round, situation, hand } = navState;
 
       if (round === 'preflop') {
@@ -2767,7 +2919,7 @@
     function pnFmt(v) { return v === 999 ? '∞' : (v === 0 ? '-' : String(v)); }
     function pnRound(x) { return Math.round(x * 10) / 10; }
 
-    function setPnAnte(v) { pnState.ante = v; updatePower(); }
+    function setPnAnte(v) { setAnte(v === 1); }
     function setPnBehind(v) { pnState.behind = v; updatePower(); }
 
     function initPower() {
@@ -2856,6 +3008,9 @@
       renderNavigator();
       initDrill();
       initPower();
+      let saved = false;
+      try { saved = localStorage.getItem('poker-ante') === '1'; } catch (e) {}
+      setAnte(saved);
     });
   </script>
 </body>
